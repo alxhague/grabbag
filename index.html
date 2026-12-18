@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grab Bag</title>
+<meta name="claude:search" content="Grab Bag is a one-player push-your-luck battler made for a phone held upright. You draw numbered chips from a bag: red chips fill your weapon track, blue chips fill your armour track, and black bombs fill a bust row that wastes your turn if it overflows. Stop when you like, then the enemy does what it said it would. Flat butter-yellow board, bright chips and big bouncy numbers; a bag-building roguelike battler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Grab Bag. A toy-box board: one flat butter field, primary-colour chips, bouncy numerals.
+     Their side sits on top in the enemy's own colour. Your three rows and two thumb buttons sit below. */
+  --field:#FFCB3D; --card:#FFDD7C; --slot:#F0AE18; --ink:#1C1B22; --paper:#FFF7E0;
+  --atk:#E5383B; --def:#2456D6; --bomb:#1C1B22;
+  --display:"DynaPuff","Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --body:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+html{font-size:clamp(11px,min(4.1vw,1.9vh),24px);font-size:clamp(11px,min(4.1vw,1.9dvh),24px)}
+body{background:var(--field);color:var(--ink);font-family:var(--body);font-weight:500;line-height:1.2;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:.18rem solid var(--def);outline-offset:.15rem}
+.wrap{width:100%;max-width:26rem;margin:0 auto;padding:0 1rem}
+#app{height:100%;display:grid;grid-template-rows:minmax(12rem,1fr) auto auto auto}
+.ico{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:-.12em}
+
+/* ── their side ─────────────────────────────────────────── */
+#foe{--panel:#B9E28C;--body:#3F9C46;--on:var(--ink);background:var(--panel);color:var(--on);border-radius:0 0 1.7rem 1.7rem;
+  min-height:0;display:flex;transition:background .35s}
+#foe .wrap{display:flex;flex-direction:column;min-height:0;padding-top:env(safe-area-inset-top);padding-bottom:.9rem}
+.top{display:flex;align-items:center;gap:.5rem;height:2.7rem;flex:none;--claude-height:1.9rem;--claude-radius:1rem;--claude-color:var(--on);--claude-background:transparent;--claude-font-family:var(--body)}
+.pips{display:flex;gap:.28rem;align-items:center;margin-right:auto;min-width:0;overflow:hidden;white-space:nowrap}
+.pips i{width:.55rem;height:.55rem;border-radius:50%;background:currentColor;opacity:.25;flex:none}
+claude-comment:not(:defined),claude-share:not(:defined){display:none}
+.pips i.done{opacity:1}
+.pips i.now{opacity:1;width:1.5rem;border-radius:.4rem}
+.pips span{font-size:.8rem;font-weight:600;margin-left:.35rem;letter-spacing:.01em}
+.tool{flex:none;height:1.9rem;padding:0 .75rem;border-radius:1rem;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:.3rem;
+  background:color-mix(in srgb,var(--on) 12%,transparent)}
+.tool:active{transform:scale(.95)}
+.art{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+.art svg{height:100%;max-height:13rem;width:auto;max-width:78%;overflow:visible}
+.art svg .b{fill:var(--body)} .art svg .d{fill:color-mix(in srgb,var(--body) 72%,#000)} .art svg .l{fill:color-mix(in srgb,var(--body) 55%,#fff)}
+.art svg .w{fill:#fff} .art svg .k{fill:var(--ink)} .art svg .c{fill:var(--paper)}
+.art.in svg{animation:arrive .5s cubic-bezier(.2,1.3,.4,1) both}
+.art.hit svg{animation:hit .38s both}
+.art.lunge svg{animation:lunge .42s both}
+.art.gone svg{animation:gone .5s both}
+@keyframes arrive{from{transform:translateY(-1.5rem) scale(.6);opacity:0}}
+@keyframes hit{20%{transform:translateX(-.6rem) rotate(-4deg);filter:brightness(2)}55%{transform:translateX(.45rem) rotate(3deg)}}
+@keyframes lunge{40%{transform:translateY(1.6rem) scale(1.12)}}
+@keyframes gone{to{transform:translateY(1rem) scale(.3) rotate(18deg);opacity:0}}
+.who{display:flex;align-items:baseline;gap:.5rem;flex:none}
+.who h1{font:700 1.7rem/1 var(--display);margin:0;letter-spacing:.01em}
+.who .hpn{margin-left:auto;font:700 1.15rem/1 var(--display)}
+.who .hpn small{font:600 .8rem var(--body);opacity:.7}
+.blk{display:inline-flex;align-items:center;gap:.2rem;background:var(--def);color:#fff;border-radius:.6rem;padding:.12rem .45rem;font:700 .95rem var(--display)}
+.bar{position:relative;height:.8rem;border-radius:.4rem;background:color-mix(in srgb,var(--on) 18%,transparent);overflow:hidden;flex:none;margin:.4rem 0 .6rem}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--on);border-radius:.4rem;transition:width .35s cubic-bezier(.3,1.2,.4,1)}
+.bar i.ghost{background:repeating-linear-gradient(-55deg,var(--atk) 0 .28rem,#fff 0 .5rem);border-radius:0;transition:width .15s,left .35s}
+.plan{display:flex;align-items:center;gap:.6rem;flex:none;min-height:2.9rem}
+.plan .num{flex:none;min-width:2.9rem;height:2.9rem;padding:0 .5rem;border-radius:.9rem;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;
+  font:700 1.7rem/1 var(--display);color:#fff;background:var(--ink);box-shadow:0 .2rem 0 rgba(0,0,0,.22)}
+.plan .num .ico{font-size:1.15rem}
+.plan.atk .num{background:var(--atk)} .plan.brace .num{background:var(--def)}
+.plan p{margin:0;font-size:1.02rem;font-weight:600;line-height:1.15}
+.plan p small{display:block;font-size:.8rem;font-weight:500;opacity:.72;margin-top:.12rem}
+.plan.pop .num{animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.4)}}
+
+/* ── your board ─────────────────────────────────────────── */
+#board .wrap{display:grid;gap:.42rem;padding-top:.6rem;position:relative}
+.lane{background:var(--card);border-radius:1rem;padding:.5rem .6rem .5rem;--c:var(--atk);transition:opacity .2s,filter .2s}
+.lane.def{--c:var(--def)} .lane.bust{--c:var(--bomb)}
+.lane.off{opacity:.45;filter:saturate(.3)}
+.lh{display:flex;align-items:center;gap:.4rem;height:1.6rem}
+.lh .ico{font-size:1.05rem;color:var(--c)}
+.lh b{font:700 1.05rem/1 var(--display)}
+.lh small{font-size:.74rem;font-weight:500;opacity:.7}
+.lh .val{margin-left:auto;font:700 1.55rem/1 var(--display);color:var(--c);display:inline-flex;align-items:baseline;gap:.15rem}
+.lh .val small{font:600 .78rem var(--body);color:var(--ink);opacity:.7}
+.lh .val.bump{animation:bump .22s cubic-bezier(.2,1.8,.4,1)}
+@keyframes bump{from{transform:scale(1.5)}}
+.track{display:grid;grid-template-columns:repeat(12,1fr);gap:.24rem;margin-top:.32rem;position:relative}
+.slot{grid-row:1;aspect-ratio:1;border-radius:50%;background:var(--slot);display:grid;place-items:center;font:600 .78rem/1 var(--body);font-style:normal;
+  color:color-mix(in srgb,var(--ink) 62%,transparent);z-index:1}
+.slot.dead{color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.slot.on{background:transparent;color:#fff;font-weight:700}
+.slot.cur{font:700 1rem/1 var(--display);box-shadow:0 0 0 .14rem var(--card),0 0 0 .3rem var(--c)}
+.slot.boom{background:transparent;color:var(--atk);font-size:1.3rem;box-shadow:inset 0 0 0 .14rem var(--atk)}
+.slot.boom.on{color:#fff}
+.pill{grid-row:1;border-radius:99rem;background:var(--c);position:relative;min-width:0}
+.pill.in{animation:land .26s .12s cubic-bezier(.2,1.7,.4,1) backwards}
+.pill.maybe{background:repeating-linear-gradient(-55deg,var(--c) 0 .26rem,color-mix(in srgb,var(--c) 55%,#fff) 0 .5rem)}
+.pill.over{background:var(--atk)}
+@keyframes land{from{transform:scale(.2);opacity:0}}
+.pw{position:absolute;right:-.28rem;top:-.42rem;min-width:1rem;height:1rem;padding:0 .14rem;border-radius:.5rem;background:var(--paper);color:var(--ink);
+  font:700 .6rem/1rem var(--body);font-style:normal;text-align:center;z-index:2;box-shadow:0 0 0 .08rem var(--ink)}
+.pw .ico{font-size:.66rem;vertical-align:-.1em}
+.chip .pw{font-size:.34em;line-height:1.7em;height:1.7em;min-width:1.7em;right:-.5em;top:-.5em;border-radius:1em}
+.chip .pw .ico{font-size:1.1em}
+.mk{font:700 .72rem/1 var(--body);font-style:normal;display:inline-flex;align-items:center;margin-left:.06rem}
+.mk .ico{font-size:.82rem}
+.left{display:flex;align-items:center;flex-wrap:wrap;gap:.18rem .42rem;margin-top:.34rem;min-height:1.2rem;font-size:.74rem;font-weight:500}
+.left>span:first-child{opacity:.66;margin-right:.05rem}
+.tok{display:inline-flex;align-items:center;gap:.1rem;font-weight:600}
+.tok u{text-decoration:none}
+.chip{width:1.5em;height:1.5em;border-radius:50%;display:inline-grid;place-items:center;background:var(--atk);color:#fff;font:700 .92em/1 var(--display);
+  position:relative;flex:none;box-shadow:inset 0 0 0 .13em rgba(255,255,255,.26)}
+.chip.def{background:var(--def)} .chip.bomb{background:var(--bomb)}
+.chip.temp{box-shadow:inset 0 0 0 .13em var(--field)}
+.tok .chip{font-size:.8rem}
+.tok.hot .chip{box-shadow:0 0 0 .14em var(--card),0 0 0 .3em var(--atk);animation:hot .7s ease-in-out infinite alternate}
+@keyframes hot{to{box-shadow:0 0 0 .14em var(--card),0 0 0 .42em var(--atk)}}
+.stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
+.stamp b{font:700 4.4rem/1 var(--display);color:var(--atk);background:var(--paper);padding:.3rem 1.3rem .5rem;border-radius:1.4rem;transform:rotate(-7deg);
+  box-shadow:0 .4rem 0 var(--ink);animation:stamp .4s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes stamp{from{transform:rotate(-7deg) scale(2.4);opacity:0}}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-.5rem)}40%{transform:translateX(.45rem)}60%{transform:translateX(-.3rem)}80%{transform:translateX(.2rem)}}
+
+/* ── you, and the two buttons ───────────────────────────── */
+#you .wrap{padding-top:.55rem}
+.me{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.9rem}
+.me .bar{flex:1;margin:0;background:color-mix(in srgb,var(--ink) 16%,transparent);--on:var(--ink);height:.9rem;border-radius:.45rem}
+.me .bar i.ghost{left:auto}
+.me b{font:700 1.15rem/1 var(--display)}
+.say{margin:.4rem 0 0;min-height:2.2em;font-size:.95rem;font-weight:500;line-height:1.1;display:flex;align-items:center}
+.say b{font-weight:700}
+.say .a{color:var(--atk)} .say .d{color:var(--def)}
+#ctl .wrap{display:flex;gap:.7rem;padding-top:.45rem;padding-bottom:calc(.9rem + env(safe-area-inset-bottom))}
+.btn{height:4.5rem;border-radius:1.4rem;font:700 1.9rem/1 var(--display);letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:.6rem;
+  transition:transform .06s,box-shadow .06s}
+.btn:active:not(:disabled){transform:translateY(.24rem)}
+#stop{flex:0 0 37%;background:var(--paper);box-shadow:0 .3rem 0 var(--ink),inset 0 0 0 .16rem var(--ink)}
+#stop:active:not(:disabled){box-shadow:0 .06rem 0 var(--ink),inset 0 0 0 .16rem var(--ink)}
+#draw{flex:1;background:var(--ink);color:var(--paper);box-shadow:0 .3rem 0 #000,0 .3rem 0 .001rem rgba(0,0,0,.4);flex-direction:column;gap:.12rem}
+#draw:active:not(:disabled){box-shadow:0 .06rem 0 #000}
+#draw small{font:500 .74rem/1 var(--body);opacity:.75;letter-spacing:.02em;display:flex;align-items:center;gap:.3rem}
+#draw small .chip{font-size:.8rem}
+.btn:disabled{opacity:.4;cursor:default}
+.fly{position:fixed;left:0;top:0;z-index:20;font-size:1.5rem;pointer-events:none;will-change:transform}
+.pop-n{position:fixed;z-index:21;font:700 2rem/1 var(--display);pointer-events:none;color:var(--atk);text-shadow:0 .12rem 0 var(--paper),0 -.1rem 0 var(--paper),.1rem 0 0 var(--paper),-.1rem 0 0 var(--paper);
+  animation:rise .9s ease-out both;transform:translate(-50%,-50%)}
+.pop-n.d{color:var(--def)} .pop-n.k{color:var(--ink)}
+@keyframes rise{from{opacity:0;margin-top:.6rem}15%{opacity:1}to{opacity:0;margin-top:-2.6rem}}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:22;background:var(--ink);color:var(--paper);padding:.5rem 1rem;border-radius:1rem;
+  font-weight:600;font-size:.95rem;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;max-width:92vw}
+#toast.on{opacity:1}
+
+/* ── sheets ─────────────────────────────────────────────── */
+#sheet{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:rgba(28,27,34,.55)}
+#sheet.on{display:flex}
+.card{width:100%;max-width:26rem;max-height:92%;overflow:auto;background:var(--paper);border-radius:1.7rem 1.7rem 0 0;padding:1.2rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom))}
+.card.fresh{animation:up .28s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+.card h2{font:700 1.7rem/1.05 var(--display);margin:0 0 .25rem;text-wrap:balance}
+.card>p{margin:0 0 .9rem;font-size:.95rem;opacity:.8}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.9rem}
+.opt{background:#fff;border-radius:1.1rem;padding:.75rem .7rem;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:.1rem .6rem;align-items:center;
+  box-shadow:inset 0 0 0 .13rem color-mix(in srgb,var(--ink) 14%,transparent);min-height:4.6rem}
+.opt .chip{font-size:1.75rem;grid-row:span 2}
+.opt b{font:700 1.02rem/1.1 var(--display)}
+.opt small{font-size:.76rem;line-height:1.15;opacity:.78;align-self:start}
+.opt[aria-pressed=true]{box-shadow:inset 0 0 0 .24rem var(--ink);background:var(--field)}
+.opt.wide{grid-column:1/-1;grid-template-columns:1fr;gap:.3rem}
+.opt.wide .track{margin-top:.15rem}
+.opt.wide .slot{background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:.72rem}
+.opt.wide>small{margin-top:-.15rem}
+.go{width:100%;height:3.6rem;border-radius:1.2rem;background:var(--ink);color:var(--paper);font:700 1.4rem/1 var(--display);box-shadow:0 .28rem 0 #000}
+.go:active{transform:translateY(.2rem);box-shadow:0 .06rem 0 #000}
+.go.alt{background:#fff;color:var(--ink);box-shadow:0 .28rem 0 var(--ink),inset 0 0 0 .14rem var(--ink);margin-top:.7rem}
+.rows{display:grid;gap:.5rem;margin:0 0 1rem}
+.rowx{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;font-size:1.05rem}
+.rowx>b{flex:0 0 100%;font:700 .95rem var(--display);margin-bottom:.1rem}
+.sw{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;background:#fff;border-radius:1rem;padding:.7rem .8rem;margin-bottom:.5rem;
+  box-shadow:inset 0 0 0 .13rem color-mix(in srgb,var(--ink) 14%,transparent)}
+.sw span{flex:1;font-weight:600;font-size:.98rem;line-height:1.15}
+.sw span small{display:block;font-weight:500;font-size:.78rem;opacity:.72;margin-top:.1rem}
+.sw i{flex:none;width:2.7rem;height:1.6rem;border-radius:.8rem;background:color-mix(in srgb,var(--ink) 22%,transparent);position:relative;transition:background .15s}
+.sw i::after{content:"";position:absolute;left:.18rem;top:.18rem;width:1.24rem;height:1.24rem;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-pressed=true] i{background:var(--ink)}
+.sw[aria-pressed=true] i::after{transform:translateX(1.1rem)}
+.how{margin:0 0 1rem;padding:0;list-style:none;display:grid;gap:.45rem;font-size:.95rem;line-height:1.2}
+.how li{display:flex;gap:.55rem;align-items:center}
+.how .chip{font-size:1rem}
+.how .mk{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;justify-content:center;background:var(--field);margin:0}
+.rowx .tok .chip{font-size:1.05rem}
+.stats{display:flex;gap:.5rem;margin:0 0 1rem}
+.stats div{flex:1;background:#fff;border-radius:1rem;padding:.6rem .4rem;text-align:center;font-size:.76rem;font-weight:500}
+.stats b{display:block;font:700 1.6rem/1 var(--display);margin-bottom:.15rem}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="foe"><div class="wrap">
+    <div class="top">
+      <div class="pips" id="pips"></div>
+      <button class="tool" id="bagBtn" type="button">Bag</button>
+      <button class="tool" id="menuBtn" type="button">Rules</button>
+      <claude-comment></claude-comment><claude-share></claude-share>
+    </div>
+    <div class="art" id="art"></div>
+    <div class="who"><h1 id="foeName"></h1><span id="foeBlk"></span><span class="hpn" id="foeHp"></span></div>
+    <div class="bar"><i id="foeBar"></i><i class="ghost" id="foeGhost"></i></div>
+    <div class="plan" id="plan"></div>
+  </div></section>
+  <section id="board"><div class="wrap" id="lanes"></div></section>
+  <section id="you"><div class="wrap">
+    <div class="me" id="me"><span>You</span><div class="bar"><i id="meBar"></i><i class="ghost" id="meGhost"></i></div><b id="meHp"></b></div>
+    <p class="say" id="say"></p>
+  </div></section>
+  <section id="ctl"><div class="wrap">
+    <button class="btn" id="stop" type="button">Stop</button>
+    <button class="btn" id="draw" type="button"><span>Draw</span><small id="drawSub"></small></button>
+  </div></section>
+</div>
+<div id="sheet"></div>
+<div id="toast" role="status"></div>
+<script id="engine">
+/* ── Rules engine ─────────────────────────────────────────────────────────
+   No DOM in here. The page and the balance simulator both run this code.
+   State is one plain JSON object, so it can be saved and restored as is. */
+const Engine = (() => {
+  'use strict';
+
+  const A = (n, x) => Object.assign({ t: 'atk', n }, x || {});
+  const B = (n, x) => Object.assign({ t: 'brace', n }, x || {});
+  const W = () => ({ t: 'wind' });
+  const H = v => ({ t: 'hex', v });
+
+  /* Gear is a track. track[i] is what the gear is worth with i+1 spaces filled. */
+  const GEAR = {
+    sword:   { slot: 'atk', name: 'Sword',     track: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], note: 'One damage a space.' },
+    dagger:  { slot: 'atk', name: 'Dagger',    track: [2, 4, 6, 8, 9, 10, 11, 12],             note: 'Double for the first four spaces. Short.' },
+    hammer:  { slot: 'atk', name: 'Warhammer', track: [0, 0, 0, 0, 0, 7, 8, 9, 11, 13, 15],    note: 'Nothing until space 6. Hits hardest at the end.' },
+    shield:  { slot: 'def', name: 'Shield',    track: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], note: 'One block a space.' },
+    buckler: { slot: 'def', name: 'Buckler',   track: [2, 4, 6, 8, 9, 10, 11, 12],             note: 'Double for the first four spaces. Short.' },
+    plate:   { slot: 'def', name: 'Plate',     track: [0, 0, 0, 0, 6, 8, 9, 11, 13, 15, 18],   note: 'Nothing until space 5. Then a wall.' },
+  };
+
+  /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers. */
+  const ENEMIES = [
+    { key: 'slime',  name: 'Slime',    hp: 12, ramp: 1, pattern: [A(5), A(5), B(3)] },
+    { key: 'bat',    name: 'Bat',      hp: 16, ramp: 1, pattern: [A(4), A(8), A(4)] },
+    { key: 'shroom', name: 'Sporecap', hp: 20, ramp: 1, pattern: [H([1]), A(7), A(8)] },
+    { key: 'golem',  name: 'Golem',    hp: 30, ramp: 2, pattern: [W(), A(15), B(6)] },
+    { key: 'crab',   name: 'Crab',     hp: 34, ramp: 1, pattern: [A(8), B(7), A(11)] },
+    { key: 'wraith', name: 'Wraith',   hp: 40, ramp: 2, pattern: [H([1, 1]), A(10), A(14)] },
+    { key: 'ogre',   name: 'Ogre',     hp: 72, ramp: 2, pattern: [A(9, { limit: -2 }), W(), A(22), B(9, { hex: [2] }), A(13)] },
+  ];
+
+  const POWERS = {
+    closer: { name: 'Closer', text: 'Counts double if it is the last chip you draw.' },
+    douse:  { name: 'Douse',  text: 'Lifts your newest bomb out of the bust row.' },
+    scout:  { name: 'Scout',  text: 'Shows you the next chip in the bag.' },
+  };
+
+  const START_BAG = [
+    ['bomb', 1], ['bomb', 1], ['bomb', 1], ['bomb', 1], ['bomb', 2], ['bomb', 2], ['bomb', 3],
+    ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 2], ['atk', 2],
+    ['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 2], ['def', 2],
+  ];
+
+  /* What the shop offers after a fight: [value, power, weight]. Tier rises every two fights. */
+  const TIERS = [
+    [[2, null, 5], [3, null, 2], [1, 'scout', 2], [1, 'douse', 2], [2, 'closer', 2]],
+    [[3, null, 5], [4, null, 2], [2, 'scout', 2], [2, 'douse', 2], [2, 'closer', 3]],
+    [[4, null, 5], [3, null, 3], [3, 'douse', 2], [3, 'closer', 3], [3, 'scout', 1]],
+  ];
+
+  /* What happens after each fight, in order. The last fight ends the run. */
+  const AFTER = [['chips'], ['chips', 'weapon'], ['chips'], ['chips', 'armor'], ['chips'], ['chips', 'camp']];
+
+  const CFG = { hp: 40, limit: 7, take: 2, offer: 4, healAfter: 0, campHeal: 12 };
+
+  const mk = (S, k, v, p) => { const c = { id: S.nextId++, k, v }; if (p) c.p = p; return c; };
+  const cap = (S, k) => GEAR[S.gear[k]].track.length;
+
+  function newRun(rules) {
+    const S = {
+      v: 1, rules: Object.assign({ refill: true, bust: 'stun' }, rules || {}),
+      hp: CFG.hp, maxHp: CFG.hp, limit: CFG.limit, gear: { atk: 'sword', def: 'shield' },
+      chips: [], nextId: 1, fight: 0, screen: 'fight', queue: [], offer: null,
+      tally: { turns: 0, draws: 0, busts: 0 },
+    };
+    for (const [k, v] of (CFG.start || START_BAG)) S.chips.push(mk(S, k, v));
+    return S;
+  }
+
+  function startFight(S) {
+    const e = ENEMIES[S.fight];
+    S.en = { key: e.key, hp: e.hp, maxHp: e.hp, block: 0, step: 0 };
+    S.bag = S.chips.map(c => Object.assign({}, c));
+    S.discard = [];
+    S.turn = 0; S.peek = null; S.blk = 0; S.offer = null;
+    S.screen = 'fight';
+    startTurn(S);
+  }
+
+  /* The enemy's plan for this turn (ahead = 0) or a later one. */
+  function intent(S, ahead) {
+    const e = ENEMIES[S.fight], i = S.en.step + (ahead || 0);
+    const it = Object.assign({}, e.pattern[i % e.pattern.length]);
+    const loops = Math.floor(i / e.pattern.length);
+    if (it.t === 'atk') it.n += loops * e.ramp;
+    if (it.t === 'brace') it.n += loops;
+    return it;
+  }
+
+  function startTurn(S) {
+    S.turn++; S.tally.turns++;
+    S.lanes = { atk: [], def: [], bomb: [] };
+    S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0;
+    const it = intent(S);
+    S.en.block = it.t === 'brace' ? it.n : 0;
+    S.turnLimit = Math.max(1, S.limit + (it.limit || 0));
+    if (S.rules.refill) { S.bag = S.bag.concat(S.discard); S.discard = []; S.peek = null; }
+  }
+
+  const canDraw = S => S.screen === 'fight' && !S.busted && (S.bag.length > 0 || S.discard.length > 0);
+
+  function refillFromDiscard(S) { S.bag = S.discard; S.discard = []; }
+
+  /* Pull one chip. Colour picks the lane, the number is how far it fills. */
+  function draw(S, rng) {
+    if (!canDraw(S)) return null;
+    const ev = { chip: null, lane: null, from: 0, to: 0, wasted: 0, doused: null, peek: null, reshuffled: false, bust: false };
+    if (!S.bag.length) { refillFromDiscard(S); ev.reshuffled = true; }
+    let i = -1;
+    if (S.peek != null) { i = S.bag.findIndex(c => c.id === S.peek); S.peek = null; }
+    if (i < 0) i = Math.floor(rng() * S.bag.length);
+    const c = S.bag.splice(i, 1)[0];
+    ev.chip = c; ev.lane = c.k; S.tally.draws++;
+    if (c.k === 'bomb') {
+      ev.from = S.bust; S.bust += c.v; ev.to = S.bust;
+      c.a = ev.from; c.b = ev.to; S.lanes.bomb.push(c);
+      if (S.bust > S.turnLimit) { S.busted = true; ev.bust = true; S.tally.busts++; }
+    } else {
+      ev.from = S.fill[c.k];
+      ev.to = Math.min(cap(S, c.k), ev.from + c.v);
+      ev.wasted = ev.from + c.v - ev.to;
+      S.fill[c.k] = ev.to; c.a = ev.from; c.b = ev.to; S.lanes[c.k].push(c);
+      if (c.p === 'douse' && S.lanes.bomb.length) {
+        const b = S.lanes.bomb.pop(); S.bust -= b.v; S.discard.push(b); ev.doused = b;
+      }
+      if (c.p === 'scout') {
+        if (!S.bag.length && S.discard.length) { refillFromDiscard(S); ev.reshuffled = true; }
+        if (S.bag.length) { const n = S.bag[Math.floor(rng() * S.bag.length)]; S.peek = n.id; ev.peek = n; }
+      }
+    }
+    S.last = c.id;
+    return ev;
+  }
+
+  function lastChip(S) {
+    if (S.last == null) return null;
+    for (const k of ['atk', 'def', 'bomb']) { const c = S.lanes[k].find(x => x.id === S.last); if (c) return c; }
+    return null;
+  }
+
+  /* What the gear is worth if you stopped right now (a Closer drawn last counts twice). */
+  function payoff(S) {
+    const f = { atk: S.fill.atk, def: S.fill.def };
+    const last = lastChip(S); let closer = null;
+    if (last && last.p === 'closer') { const to = Math.min(cap(S, last.k), f[last.k] + last.v); closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
+    const val = k => (f[k] ? GEAR[S.gear[k]].track[f[k] - 1] : 0);
+    return { fill: f, dmg: val('atk'), blk: val('def'), closer };
+  }
+
+  /* Stopping now: what lands and what gets through. */
+  function forecast(S) {
+    const p = payoff(S), it = intent(S);
+    const dealt = Math.max(0, Math.min(S.en.hp, p.dmg - S.en.block));
+    const kills = dealt >= S.en.hp;
+    const incoming = it.t === 'atk' ? it.n : 0;
+    return { dmg: p.dmg, blk: p.blk, dealt, kills, incoming, taken: kills ? 0 : Math.max(0, incoming - p.blk) };
+  }
+
+  /* Your gear goes off. After a bust it does nothing, unless the rule lets you keep one. */
+  function resolve(S, keep) {
+    const p = payoff(S);
+    let dmg = p.dmg, blk = p.blk;
+    if (S.busted) {
+      if (S.rules.bust === 'keep' && keep) { if (keep === 'atk') blk = 0; else dmg = 0; } else { dmg = 0; blk = 0; }
+    } else if (p.closer) { S.fill = p.fill; const c = lastChip(S); c.b = p.closer.to; }
+    const absorbed = Math.min(S.en.block, dmg), dealt = Math.min(S.en.hp, dmg - absorbed);
+    S.en.hp -= dealt; S.en.block -= absorbed; S.blk = blk;
+    S.last = null;   // the Closer bonus is now part of the fill; don't count it again
+    return { dmg, blk, absorbed, dealt, dead: S.en.hp <= 0, closer: S.busted ? null : p.closer };
+  }
+
+  function enemyAct(S) {
+    const it = intent(S), r = { t: it.t, n: it.n || 0, blocked: 0, taken: 0, hex: [], dead: false };
+    if (it.t === 'atk') { r.blocked = Math.min(S.blk, it.n); r.taken = it.n - r.blocked; S.hp -= r.taken; }
+    const hx = it.t === 'hex' ? it.v : it.hex;
+    if (hx) for (const v of hx) { const c = { id: S.nextId++, k: 'bomb', v, temp: true }; S.bag.push(c); r.hex.push(c); }
+    if (S.hp <= 0) { S.hp = 0; r.dead = true; S.screen = 'lost'; }
+    return r;
+  }
+
+  function endTurn(S) {
+    for (const k of ['atk', 'def', 'bomb']) for (const c of S.lanes[k]) S.discard.push(c);
+    S.en.step++;
+    startTurn(S);
+  }
+
+  function winFight(S, rng) {
+    S.hp = Math.min(S.maxHp, S.hp + CFG.healAfter);
+    S.lanes = { atk: [], def: [], bomb: [] }; S.bag = []; S.discard = []; S.peek = null;
+    S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.turnLimit = S.limit;
+    S.fight++;
+    if (S.fight >= ENEMIES.length) { S.screen = 'won'; return; }
+    S.queue = AFTER[S.fight - 1].slice();
+    nextStop(S, rng);
+  }
+
+  function weighted(list, rng) {
+    let t = 0; for (const x of list) t += x[2];
+    let r = rng() * t; for (const x of list) { r -= x[2]; if (r < 0) return x; }
+    return list[list.length - 1];
+  }
+
+  function nextStop(S, rng) {
+    const step = S.queue.shift();
+    if (!step) return startFight(S);
+    if (step === 'chips') {
+      const tier = TIERS[Math.min(TIERS.length - 1, Math.floor((S.fight - 1) / 2))];
+      const opts = [], seen = new Set();
+      const kinds = ['atk', 'def'];
+      if (rng() < 0.5) kinds.reverse();
+      while (opts.length < CFG.offer) {
+        const k = opts.length < 2 || CFG.offer % 2 === 0 ? kinds[opts.length % 2] : (rng() < 0.5 ? 'atk' : 'def');
+        const [v, p] = weighted(tier, rng), key = k + v + ':' + p;
+        if (seen.has(key)) continue;
+        seen.add(key); const c = { k, v }; if (p) c.p = p; opts.push(c);
+      }
+      S.offer = { type: 'chips', opts, take: CFG.take };
+    } else if (step === 'weapon' || step === 'armor') {
+      const slot = step === 'weapon' ? 'atk' : 'def';
+      S.offer = { type: 'gear', slot, opts: Object.keys(GEAR).filter(g => GEAR[g].slot === slot && g !== S.gear[slot]) };
+    } else if (step === 'camp') {
+      const bombs = S.chips.filter(c => c.k === 'bomb').sort((a, b) => b.v - a.v);
+      S.offer = { type: 'camp', heal: Math.min(CFG.campHeal, S.maxHp - S.hp), purge: bombs.length ? bombs[0].v : 0 };
+    }
+    S.screen = S.offer.type;
+  }
+
+  function takeChips(S, picks, rng) {
+    for (const i of picks.slice(0, S.offer.take)) { const o = S.offer.opts[i]; S.chips.push(mk(S, o.k, o.v, o.p)); }
+    nextStop(S, rng);
+  }
+  function takeGear(S, key, rng) { if (key && GEAR[key]) S.gear[GEAR[key].slot] = key; nextStop(S, rng); }
+  function camp(S, choice, rng) {
+    if (choice === 'purge') {
+      const bombs = S.chips.filter(c => c.k === 'bomb').sort((a, b) => b.v - a.v);
+      if (bombs.length) S.chips.splice(S.chips.indexOf(bombs[0]), 1);
+    } else S.hp = Math.min(S.maxHp, S.hp + CFG.campHeal);
+    nextStop(S, rng);
+  }
+
+  return { GEAR, ENEMIES, POWERS, TIERS, AFTER, CFG, START_BAG, newRun, startFight, startTurn, intent, canDraw, draw,
+    lastChip, payoff, forecast, resolve, enemyAct, endTurn, winFight, nextStop, takeChips, takeGear, camp };
+})();
+</script>
+<script id="screen">
+/* ── The screen ───────────────────────────────────────────────────────────
+   Draws the engine's state and plays out each turn. Rules live in Engine. */
+(() => {
+  'use strict';
+  const E = Engine, $ = id => document.getElementById(id), rnd = Math.random;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 120) : ms));
+  const RUN = 'grabbag.run.v1', PREFS = 'grabbag.prefs.v1';
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is a convenience only */ } },
+  };
+  const prefs = { sound: true, refill: true, stun: true };
+  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = false, kept = null, told = '';
+  const sel = new Set();
+
+  /* ── looks ── */
+  const star = (n, R, r) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n - Math.PI / 2, q = i % 2 ? r : R; return (12 + q * Math.cos(a)).toFixed(1) + ',' + (12 + q * Math.sin(a)).toFixed(1); }).join(' ');
+  const ICON = {
+    sword: '<path d="M21 3v3l-9.5 9.5-3-3L18 3zM5.5 11.5l7 7-1.5 1.5-7-7zM6.5 16l1.5 1.5-3.8 3.8-1.5-1.5z"/>',
+    shield: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/>',
+    burst: `<polygon points="${star(8, 11, 6)}"/>`,
+    wait: '<path d="M6 2h12v3.2L13.6 12l4.4 6.8V22H6v-3.2L10.4 12 6 5.2z"/>',
+    eye: '<path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 3.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/>',
+    drop: '<path d="M12 2C8.5 7 5 10.6 5 14.8a7 7 0 0 0 14 0C19 10.6 15.5 7 12 2z"/>',
+  };
+  const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  const eyes = (x1, x2, y, r) => [x1, x2].map(x => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="k" cx="${x + (x < 60 ? 1.5 : -1.5)}" cy="${y + 1.5}" r="${(r * .46).toFixed(1)}"/>`).join('');
+  const shade = '<ellipse cx="60" cy="104" rx="38" ry="5" fill="rgba(0,0,0,.14)"/>';
+  const LOOK = {
+    slime: { panel: '#B9E28C', body: '#3F9C46' }, bat: { panel: '#CDBDFF', body: '#5B3FD0' }, shroom: { panel: '#FFC2D1', body: '#D7265E' },
+    golem: { panel: '#C9D3DE', body: '#5C6B7A' }, crab: { panel: '#FFBE98', body: '#E2542B' }, wraith: { panel: '#A9E4EA', body: '#177E8C' },
+    ogre: { panel: '#1C1B22', body: '#7BC142', on: '#FFF7E0' },
+  };
+  const ART = {
+    slime: shade + '<path class="b" d="M16 98C6 60 26 24 60 24s54 36 44 74c-4 6-84 6-88 0z"/><ellipse class="l" cx="40" cy="42" rx="9" ry="4.5" transform="rotate(-32 40 42)"/>' + eyes(46, 76, 66, 9.5) + '<path d="M53 83q7 6 14 0" fill="none" stroke="#1C1B22" stroke-width="3" stroke-linecap="round"/>',
+    bat: shade + '<polygon class="d" points="40,50 4,28 13,55 3,66 22,66 15,81 42,72"/><polygon class="d" points="80,50 116,28 107,55 117,66 98,66 105,81 78,72"/><polygon class="b" points="42,40 39,14 56,32"/><polygon class="b" points="78,40 81,14 64,32"/><circle class="b" cx="60" cy="58" r="27"/>' + eyes(50, 70, 54, 8.5) + '<polygon class="w" points="52,69 58,69 55,78"/><polygon class="w" points="62,69 68,69 65,78"/>',
+    shroom: shade + '<rect class="c" x="37" y="54" width="46" height="48" rx="17"/><path class="b" d="M8 62C8 30 34 10 60 10s52 20 52 52c0 7-104 7-104 0z"/><circle class="l" cx="36" cy="36" r="8"/><circle class="l" cx="66" cy="25" r="5.5"/><circle class="l" cx="88" cy="45" r="8.5"/><circle class="k" cx="51" cy="80" r="3.8"/><circle class="k" cx="69" cy="80" r="3.8"/><path d="M55 89q5 4 10 0" fill="none" stroke="#1C1B22" stroke-width="2.6" stroke-linecap="round"/>',
+    golem: shade + '<rect class="d" x="6" y="48" width="20" height="40" rx="9"/><rect class="d" x="94" y="48" width="20" height="40" rx="9"/><rect class="b" x="22" y="36" width="76" height="66" rx="15"/><rect class="b" x="37" y="10" width="46" height="34" rx="11"/><rect x="45" y="23" width="11" height="8" rx="3" fill="#FFD23F"/><rect x="64" y="23" width="11" height="8" rx="3" fill="#FFD23F"/><polygon class="l" points="60,56 70,68 60,82 50,68"/><path d="M30 46l9 10-5 9M90 92l-8-10 6-7" fill="none" stroke="#3d4853" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    crab: shade + '<path d="M28 76L10 88M30 84L16 98M92 76l18 12M90 84l14 14M30 60L16 50M90 60l14-10" fill="none" stroke="#a83a1a" stroke-width="5.5" stroke-linecap="round"/><circle class="b" cx="14" cy="42" r="14"/><polygon points="14,42 -2,34 4,24" fill="var(--panel)"/><circle class="b" cx="106" cy="42" r="14"/><polygon points="106,42 122,34 116,24" fill="var(--panel)"/><path d="M48 50l-3-20M72 50l3-20" fill="none" stroke="#a83a1a" stroke-width="4.5" stroke-linecap="round"/><ellipse class="b" cx="60" cy="72" rx="37" ry="25"/><ellipse class="l" cx="60" cy="82" rx="20" ry="8"/>' + eyes(45, 75, 26, 8.5) + '<path d="M54 70h12" fill="none" stroke="#1C1B22" stroke-width="3" stroke-linecap="round"/>',
+    wraith: shade + '<path class="b" d="M26 100V54c0-26 16-42 34-42s34 16 34 42v46L82.7 90 71.3 100 60 90 48.7 100 37.3 90z"/><ellipse class="l" cx="43" cy="30" rx="7" ry="3.5" transform="rotate(-35 43 30)"/><ellipse class="k" cx="47" cy="52" rx="7" ry="10"/><ellipse class="k" cx="73" cy="52" rx="7" ry="10"/><ellipse class="k" cx="60" cy="74" rx="5.5" ry="7.5"/>',
+    ogre: shade + '<polygon class="c" points="28,38 18,4 48,24"/><polygon class="c" points="92,38 102,4 72,24"/><path class="b" d="M8 100C0 54 26 18 60 18s60 36 52 82c-4 6-100 6-104 0z"/><circle class="l" cx="28" cy="80" r="5"/><circle class="l" cx="94" cy="72" r="6.5"/>' + eyes(45, 75, 60, 9) + '<polygon class="d" points="30,42 56,52 56,59 30,51"/><polygon class="d" points="90,42 64,52 64,59 90,51"/><path class="k" d="M36 82q24-9 48 0-24 16-48 0z"/><polygon class="w" points="41,84 49,81 45,68"/><polygon class="w" points="79,84 71,81 75,68"/>',
+  };
+
+  /* ── sound and buzz ── */
+  const Sfx = (() => {
+    let ctx = null;
+    const ac = () => {
+      if (!prefs.sound) return null;
+      try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch (e) { ctx = null; }
+      return ctx;
+    };
+    const tone = (f, d, type, v, slide, when) => {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime + (when || 0), o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+      g.gain.setValueAtTime(v || .1, t); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .03);
+    };
+    const noise = (d, v, when) => {
+      const c = ac(); if (!c) return;
+      const n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; g.gain.value = v || .12; src.connect(g); g.connect(c.destination); src.start(c.currentTime + (when || 0));
+    };
+    return {
+      tap() { tone(520, .05, 'triangle', .05); },
+      chip(k, fill) { tone((k === 'atk' ? 520 : 390) * Math.pow(1.045, fill), .09, 'triangle', .11); tone(1600, .03, 'square', .02); },
+      bomb(at, limit) { tone(150 - 60 * Math.min(1, at / (limit + 1)), .2, 'sine', .22, -40); noise(.07, .06); },
+      douse() { tone(700, .16, 'sine', .08, 500, .05); },
+      bust() { noise(.5, .25); tone(220, .5, 'sawtooth', .13, -170); },
+      hit(n) { noise(.12, .16); tone(190 + Math.min(n, 20) * 8, .14, 'square', .08, -100); },
+      block() { tone(880, .07, 'square', .05); tone(660, .1, 'triangle', .07, 0, .04); },
+      hurt() { tone(120, .25, 'sawtooth', .14, -60); noise(.1, .1); },
+      win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .1, 0, i * .08)); },
+      lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .24, 'triangle', .1, 0, i * .14)); },
+    };
+  })();
+  const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no haptics here */ } };
+
+  /* ── small pieces ── */
+  const glyph = c => (c.p === 'closer' ? '×2' : ico(c.p === 'scout' ? 'eye' : 'drop'));
+  const pw = c => (c.p ? `<em class="pw">${glyph(c)}</em>` : '');
+  const chip = (c, badge) => `<span class="chip ${c.k}${c.temp ? ' temp' : ''}">${c.v}${badge ? pw(c) : ''}</span>`;
+  const small = c => chip(c) + (c.p ? `<em class="mk">${glyph(c)}</em>` : '');   // a chip with its power written beside it
+  const flash = (el, cls) => { el.classList.remove('in', 'hit', 'lunge', 'gone', 'pop', 'bump', 'shake'); void el.offsetWidth; el.classList.add(cls); };
+  const plural = (n, w) => (n === 1 ? `a ${w}` : `${['zero', 'one', 'two', 'three', 'four'][n] || n} ${w}s`);
+  let toastT = 0;
+  function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1500); }
+  function popNum(el, text, cls) {
+    const r = el.getBoundingClientRect(), n = document.createElement('b');
+    n.className = 'pop-n ' + (cls || ''); n.textContent = text; n.style.left = r.left + r.width / 2 + 'px'; n.style.top = r.top + r.height / 2 + 'px';
+    document.body.appendChild(n); setTimeout(() => n.remove(), 950);
+  }
+  function fly(c) {
+    if (calm) return;
+    const from = $('draw').getBoundingClientRect();
+    const target = document.querySelector(`.pill[data-id="${c.id}"]`) || document.querySelector(`[data-lane="${c.k}"] .track`);
+    if (!target) return;
+    const to = target.getBoundingClientRect(), g = document.createElement('span');
+    g.className = `chip ${c.k} fly`; g.textContent = c.v; document.body.appendChild(g);
+    const s = g.getBoundingClientRect();
+    const x0 = from.left + from.width / 2 - s.width / 2, y0 = from.top + from.height / 2 - s.height / 2;
+    const x1 = to.left + to.width / 2 - s.width / 2, y1 = to.top + to.height / 2 - s.height / 2;
+    const a = g.animate([{ transform: `translate(${x0}px,${y0}px) scale(.7)` }, { transform: `translate(${x1}px,${y1}px) scale(1)`, offset: .8 }, { transform: `translate(${x1}px,${y1}px) scale(.6)`, opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    a.onfinish = () => g.remove(); setTimeout(() => g.remove(), 500);
+  }
+
+  /* ── what the enemy says it will do ── */
+  function planText(it, limit) {
+    const hex = it.t === 'hex' ? it.v : it.hex;
+    const drop = hex ? `drops ${plural(hex.length, hex[0] + ' bomb')} in your bag` : '';
+    if (it.t === 'atk') return `Attacks for ${it.n}` + (it.limit ? ` and shrinks your bust row to ${limit}` : '') + (drop ? `, and ${drop}` : '');
+    if (it.t === 'brace') return `Braces behind ${it.n} block` + (drop ? `, and ${drop}` : '');
+    if (it.t === 'wind') return 'Winds up. No attack this turn';
+    return drop.charAt(0).toUpperCase() + drop.slice(1);
+  }
+  const planShort = it => (it.t === 'atk' ? `attacks for ${it.n}` : it.t === 'brace' ? `braces behind ${it.n}` : it.t === 'wind' ? 'winds up' : 'drops bombs in your bag');
+
+  /* ── drawing the screen ── */
+  function renderTop() {
+    const n = E.ENEMIES.length, at = Math.min(S.fight, n - 1);
+    $('pips').innerHTML = E.ENEMIES.map((_, i) => `<i class="${i < S.fight ? 'done' : i === at ? 'now' : ''}"></i>`).join('') + `<span>Fight ${at + 1} of ${n}</span>`;
+  }
+
+  function renderFoe(arrive) {
+    const live = S.screen === 'fight' || S.screen === 'lost';
+    const e = E.ENEMIES[Math.min(S.fight, E.ENEMIES.length - 1)], look = LOOK[e.key], foe = $('foe'), art = $('art');
+    foe.style.setProperty('--panel', look.panel); foe.style.setProperty('--body', look.body); foe.style.setProperty('--on', look.on || '#1C1B22');
+    if (art.dataset.key !== e.key || arrive) {
+      art.dataset.key = e.key;
+      art.innerHTML = `<svg viewBox="0 0 120 110" role="img" aria-label="${e.name}">${ART[e.key]}</svg>`;
+      flash(art, 'in');
+    }
+    const hp = live ? S.en.hp : (S.screen === 'won' ? 0 : e.hp), block = live ? S.en.block : 0;
+    $('foeName').textContent = (live || S.screen === 'won' ? '' : 'Next: ') + e.name;
+    $('foeBlk').innerHTML = block ? `<span class="blk">${ico('shield')}${block}</span>` : '';
+    $('foeHp').innerHTML = `${hp}<small> / ${e.hp}</small>`;
+    $('foeBar').style.width = 100 * hp / e.hp + '%';
+    const it = live ? E.intent(S) : e.pattern[0], nx = live ? E.intent(S, 1) : e.pattern[1 % e.pattern.length];
+    const hex = it.t === 'hex' ? it.v : null;
+    const num = it.t === 'atk' ? ico('sword') + it.n : it.t === 'brace' ? ico('shield') + it.n : it.t === 'wind' ? ico('wait') : ico('burst') + (hex ? '+' + hex.length : '');
+    const plan = $('plan');
+    plan.className = 'plan ' + it.t;
+    plan.innerHTML = S.screen === 'won' ? '' : `<span class="num">${num}</span><p>${planText(it, live ? S.turnLimit : S.limit + (it.limit || 0))}.<small>Then it ${planShort(nx)}.</small></p>`;
+  }
+
+  function leftHTML(k) {
+    const src = S.screen === 'fight' ? S.bag : S.chips, groups = new Map();
+    for (const c of src) if (c.k === k) { const key = c.v + (c.p || '') + (c.temp ? 't' : ''); const g = groups.get(key) || { c, n: 0 }; g.n++; groups.set(key, g); }
+    const list = [...groups.values()].sort((a, b) => a.c.v - b.c.v || (a.c.p || '').localeCompare(b.c.p || ''));
+    if (!list.length) return `<span>${k === 'bomb' ? 'No bombs' : 'None'} left in the bag</span>`;
+    return '<span>In the bag</span>' + list.map(g => `<span class="tok${k === 'bomb' && S.screen === 'fight' && !S.busted && S.bust + g.c.v > S.turnLimit ? ' hot' : ''}">${small(g.c)}${g.n > 1 ? `<u>×${g.n}</u>` : ''}</span>`).join('');
+  }
+
+  function gearLane(k, newId, p) {
+    const g = E.GEAR[S.gear[k]], n = g.track.length, fill = S.fill[k], shown = p.fill[k];
+    const off = S.busted && kept !== k, val = off ? 0 : (k === 'atk' ? p.dmg : p.blk);
+    let h = `<div class="lane ${k}${off ? ' off' : ''}" data-lane="${k}"><div class="lh">${ico(k === 'atk' ? 'sword' : 'shield')}<b>${g.name}</b>${fill >= n ? '<small>full</small>' : (!g.track[Math.max(0, shown - 1)] && g.track[0] === 0 ? `<small>pays from space ${g.track.findIndex(v => v > 0) + 1}</small>` : '')}` +
+      `<span class="val" id="val-${k}">${val}<small>${k === 'atk' ? 'damage' : 'block'}</small></span></div><div class="track">`;
+    for (const c of S.lanes[k]) if (c.b > c.a) h += `<b class="pill${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${c.a + 1}/${c.b + 1}">${pw(c)}</b>`;
+    if (shown > fill) h += `<b class="pill maybe" style="grid-column:${fill + 1}/${shown + 1}"></b>`;
+    for (let i = 0; i < n; i++) h += `<i class="slot${i < shown ? ' on' : ''}${i === shown - 1 ? ' cur' : ''}${g.track[i] ? '' : ' dead'}" style="grid-column:${i + 1}">${g.track[i] || '·'}</i>`;
+    return h + `</div><div class="left">${leftHTML(k)}</div></div>`;
+  }
+
+  function bustLane(newId) {
+    const L = S.turnLimit, over = S.bust > L;
+    let h = `<div class="lane bust" data-lane="bomb"><div class="lh">${ico('burst')}<b>Bust row</b>${L !== S.limit ? `<small>shrunk to ${L} this turn</small>` : ''}` +
+      `<span class="val" id="val-bomb" style="${over || S.bust === L ? 'color:var(--atk)' : ''}">${S.bust}<small>of ${L}</small></span></div><div class="track">`;
+    for (const c of S.lanes.bomb) h += `<b class="pill${c.b > L ? ' over' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${Math.min(c.a, L) + 1}/${Math.min(c.b, L + 1) + 1}"></b>`;
+    for (let i = 0; i < L; i++) h += `<i class="slot${i < S.bust ? ' on' : ''}${i === S.bust - 1 && !over ? ' cur' : ''}" style="grid-column:${i + 1}">${i + 1}</i>`;
+    h += `<i class="slot boom${over ? ' on' : ''}" style="grid-column:${L + 1}">${ico('burst')}</i>`;
+    return h + `</div><div class="left">${leftHTML('bomb')}</div></div>`;
+  }
+
+  function renderBoard(newId, bumpLane) {
+    const p = E.payoff(S);
+    $('lanes').innerHTML = gearLane('atk', newId, p) + gearLane('def', newId, p) + bustLane(newId) + (stamp ? '<div class="stamp"><b>BUST</b></div>' : '');
+    if (bumpLane) { const v = $('val-' + bumpLane); if (v) v.classList.add('bump'); }
+  }
+
+  function renderLive() {   // everything that changes with each chip
+    const live = S.screen === 'fight', e = E.ENEMIES[Math.min(S.fight, E.ENEMIES.length - 1)];
+    const f = live ? E.forecast(S) : null, it = live ? E.intent(S) : null;
+    const fg = $('foeGhost'), mg = $('meGhost');
+    const open = live && !told;   // still deciding: show what stopping would do
+    const dealt = open && !S.busted ? f.dealt : 0, taken = open ? (S.busted && kept !== 'def' ? (it.t === 'atk' ? it.n : 0) : f.taken) : 0;
+    fg.style.left = live ? 100 * (S.en.hp - dealt) / e.hp + '%' : '0'; fg.style.width = 100 * dealt / e.hp + '%';
+    const lose = Math.min(S.hp, taken);
+    $('meBar').style.width = 100 * S.hp / S.maxHp + '%'; $('meHp').textContent = S.hp;
+    mg.style.left = 100 * (S.hp - lose) / S.maxHp + '%'; mg.style.width = 100 * lose / S.maxHp + '%';
+    let say = told;
+    if (open) {
+      const drawn = S.lanes.atk.length + S.lanes.def.length + S.lanes.bomb.length;
+      if (S.busted) say = kept ? `Bust. You kept your ${E.GEAR[S.gear[kept]].name.toLowerCase()}.` : 'Bust. Your gear does nothing this turn.';
+      else if (!drawn && S.fight === 0 && S.turn === 1) say = `Red fills your sword. Blue fills your shield. Black fills the bust row: go past ${S.turnLimit} and the turn is wasted.`;
+      else if (f.kills) say = 'Stop now and <b class="a">&nbsp;that is the kill</b>.';
+      else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.incoming ? `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>` : '') + '.';
+    }
+    $('say').innerHTML = `<span>${say}</span>`;
+    const dry = live && !S.bag.length;
+    $('draw').disabled = !(live && (busy || E.canDraw(S))); $('stop').disabled = !live;
+    const peek = live && S.peek != null ? S.bag.find(c => c.id === S.peek) : null;
+    $('drawSub').innerHTML = !live ? '' : peek ? `Next up ${small(peek)}` : dry ? (S.discard.length && !S.rules.refill ? 'Bag is dry. Next draw refills it' : 'Bag is empty') : `${S.bag.length} in the bag`;
+  }
+
+  /* ── sheets ── */
+  const card = (key, inner) => `<div class="card${shownSheet === key ? '' : ' fresh'}" data-key="${key}">${inner}</div>`;
+  const miniTrack = g => `<div class="track">${g.track.map((v, i) => `<i class="slot${v ? '' : ' dead'}" style="grid-column:${i + 1}">${v || '·'}</i>`).join('')}</div>`;
+  const sw = (id, on, title, sub) => `<button class="sw" id="sw-${id}" data-sw="${id}" aria-pressed="${on}"><span>${title}<small>${sub}</small></span><i></i></button>`;
+  function sheetHTML() {
+    if (uiSheet === 'menu') return card('menu', `<h2>How it plays</h2><ul class="how">
+      <li>${chip({ k: 'atk', v: 2 })}<span>Red chips fill your weapon. The number is how many spaces.</span></li>
+      <li>${chip({ k: 'def', v: 2 })}<span>Blue chips fill your armour the same way.</span></li>
+      <li>${chip({ k: 'bomb', v: 3 })}<span>Black chips fill the bust row. Go past the end and the turn is wasted.</span></li>
+      <li><span>Stop whenever you like. Your weapon hits, your armour blocks, then the enemy does what it said it would.</span></li></ul>
+      ${sw('refill', prefs.refill, 'Bag refills every turn', 'Off: drawn chips stay out until the bag runs dry.')}
+      ${sw('stun', prefs.stun, 'A bust wastes the whole turn', 'Off: you keep either your weapon or your armour.')}
+      ${sw('sound', prefs.sound, 'Sound', 'Chip clicks and hits.')}
+      <button class="go" id="close">Back to the game</button><button class="go alt" id="again">Start a new run</button>`);
+    if (uiSheet === 'bag') {
+      const row = (k, name) => { const cs = S.chips.filter(c => c.k === k).sort((a, b) => a.v - b.v || (a.p || '').localeCompare(b.p || '')); return `<div class="rowx"><b>${name} (${cs.length})</b>${cs.map(c => `<span class="tok">${small(c)}</span>`).join('')}</div>`; };
+      const extra = S.screen === 'fight' ? S.bag.concat(S.discard, S.lanes.bomb).filter(c => c.temp) : [];
+      const pows = [...new Set(S.chips.map(c => c.p).filter(Boolean))];
+      return card('bag', `<h2>Your bag</h2><p>${S.chips.length} chips. ${E.GEAR[S.gear.atk].name} and ${E.GEAR[S.gear.def].name.toLowerCase()}.</p><div class="rows">${row('atk', 'Attack')}${row('def', 'Shield')}${row('bomb', 'Bombs')}` +
+        (extra.length ? `<div class="rowx"><b>Dropped in this fight (${extra.length})</b>${extra.map(c => chip(c)).join('')}</div>` : '') + '</div>' +
+        (pows.length ? `<ul class="how">${pows.map(p => `<li><em class="mk">${glyph({ p })}</em><span><b>${E.POWERS[p].name}.</b> ${E.POWERS[p].text}</span></li>`).join('')}</ul>` : '') +
+        '<button class="go" id="close">Back to the game</button>');
+    }
+    if (uiSheet === 'keep') {
+      const p = E.payoff(S);
+      return card('keep', `<h2>Bust! Keep one</h2><p>The other does nothing this turn.</p><button class="go" data-keep="atk">${E.GEAR[S.gear.atk].name}: ${p.dmg} damage</button><button class="go alt" data-keep="def">${E.GEAR[S.gear.def].name}: ${p.blk} block</button>`);
+    }
+    const o = S.offer;
+    if (S.screen === 'chips') return card('chips' + S.fight, `<h2>Pick ${o.take} for your bag</h2><p>They stay in for the rest of the run.</p><div class="opts">` +
+      o.opts.map((c, i) => `<button class="opt" data-pick="${i}" aria-pressed="${sel.has(i)}">${chip(c, true)}<b>${c.k === 'atk' ? 'Attack' : 'Shield'} ${c.v}</b><small>${c.p ? `<b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}` : `Fills your ${c.k === 'atk' ? 'weapon' : 'armour'} ${c.v}.`}</small></button>`).join('') +
+      `</div><button class="go" id="take">${sel.size ? 'Take ' + sel.size : 'Skip'}</button>`);
+    if (S.screen === 'gear') {
+      const cur = S.gear[o.slot], opt = (key, keep) => `<button class="opt wide" data-gear="${keep ? '' : key}"><b>${keep ? 'Keep the ' + E.GEAR[key].name.toLowerCase() : E.GEAR[key].name}</b><small>${E.GEAR[key].note}</small>${miniTrack(E.GEAR[key])}</button>`;
+      return card('gear' + S.fight, `<h2>${o.slot === 'atk' ? 'Swap your weapon?' : 'Swap your armour?'}</h2><p>Each space shows what the gear is worth once you have filled up to it.</p><div class="opts">${o.opts.map(k => opt(k)).join('')}${opt(cur, true)}</div>`);
+    }
+    if (S.screen === 'camp') return card('camp', `<h2>A quiet fire</h2><p>One fight left, and it is the big one.</p><button class="go" data-camp="rest">${o.heal ? 'Rest and heal ' + o.heal : 'Rest (you are at full health)'}</button>` + (o.purge ? `<button class="go alt" data-camp="purge">Throw away your ${o.purge} bomb</button>` : ''));
+    if (S.screen === 'won' || S.screen === 'lost') {
+      const e = E.ENEMIES[Math.min(S.fight, E.ENEMIES.length - 1)];
+      return card('end', `<h2>${S.screen === 'won' ? 'You beat the ' + e.name : 'The ' + e.name + ' got you'}</h2><p>${S.screen === 'won' ? `With ${S.hp} health to spare.` : `Fight ${S.fight + 1} of ${E.ENEMIES.length}.`}</p>
+        <div class="stats"><div><b>${S.tally.turns}</b>turns</div><div><b>${S.tally.draws}</b>chips drawn</div><div><b>${S.tally.busts}</b>busts</div></div><button class="go" id="again">Start a new run</button>`);
+    }
+    return '';
+  }
+  function renderSheet() {
+    const sh = $('sheet'), h = sheetHTML();
+    sh.innerHTML = h; sh.classList.toggle('on', !!h);
+    const c = sh.firstElementChild; shownSheet = c ? c.dataset.key : '';
+  }
+
+  function renderAll(arrive) { renderTop(); renderFoe(arrive); renderBoard(); renderLive(); renderSheet(); }
+
+  /* ── playing a turn ── */
+  function onDraw() {
+    if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S)) return;
+    const ev = E.draw(S, rnd); if (!ev) return;
+    const c = ev.chip;
+    renderBoard(c.id, c.k); renderLive(); fly(c);
+    if (ev.reshuffled) toast('Bag ran dry. Your discards went back in.');
+    if (c.k === 'bomb') { Sfx.bomb(S.bust, S.turnLimit); buzz(ev.bust ? [30, 40, 90] : 16); }
+    else {
+      Sfx.chip(c.k, ev.to); buzz(8);
+      if (ev.doused) { Sfx.douse(); toast(`Doused a ${ev.doused.v} bomb`); }
+      else if (ev.wasted && ev.to === ev.from) toast(`Your ${E.GEAR[S.gear[c.k]].name.toLowerCase()} is full`);
+    }
+    if (ev.bust) bustSeq();
+  }
+
+  async function bustSeq() {
+    busy = true; stamp = true; Sfx.bust();
+    renderBoard(); renderLive(); flash($('lanes'), 'shake');
+    await sleep(900);
+    if (S.rules.bust === 'keep') { uiSheet = 'keep'; renderSheet(); return; }
+    await resolveSeq(null);
+  }
+
+  async function resolveSeq(keep) {
+    busy = true; uiSheet = null; renderSheet();
+    const art = $('art'), busted = S.busted, e = E.ENEMIES[S.fight];
+    kept = busted ? keep : null;
+    const r = E.resolve(S, keep);
+    told = busted && !keep ? 'Bust. Your gear does nothing this turn.'
+      : r.dealt ? `You hit the ${e.name} for&nbsp;<b class="a">${r.dealt}</b>.${r.absorbed ? ` It blocked ${r.absorbed}.` : ''}`
+      : r.dmg ? `The ${e.name} blocked all ${r.dmg}.` : 'No damage from you this turn.';
+    renderBoard(); renderFoe(); renderLive();
+    if (r.dmg > 0) {
+      if (r.dealt > 0) { flash(art, 'hit'); Sfx.hit(r.dealt); buzz(20); popNum(art, '−' + r.dealt, ''); }
+      else { Sfx.block(); popNum(art, 'Blocked', 'd'); }
+      await sleep(620);
+    } else await sleep(busted ? 150 : 380);
+    if (r.dead) {
+      flash(art, 'gone'); Sfx.win(); await sleep(700);
+      E.winFight(S, rnd); stamp = false; kept = null; told = ''; busy = false; sel.clear(); commit(); renderAll(S.screen === 'fight'); return;
+    }
+    const a = E.enemyAct(S), drop = a.hex.length ? `drops ${plural(a.hex.length, a.hex[0].v + ' bomb')} in your bag` : '';
+    if (a.t === 'atk') {
+      flash(art, 'lunge'); await sleep(190);
+      if (a.taken) { Sfx.hurt(); buzz(45); flash($('me'), 'shake'); popNum($('meHp'), '−' + a.taken, ''); } else { Sfx.block(); popNum($('meHp'), 'Blocked', 'd'); }
+      told = (a.taken ? `The ${e.name} hits you for&nbsp;<b class="a">${a.taken}</b>.${a.blocked ? ` You blocked ${a.blocked}.` : ''}` : `You blocked all&nbsp;<b class="d">${a.n}</b>.`) + (drop ? ` It ${drop}.` : '');
+    } else told = a.t === 'wind' ? `The ${e.name} is winding up.` : a.t === 'brace' ? `The ${e.name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${e.name} ${drop}.`;
+    if (a.hex.length) Sfx.bomb(2, 7);
+    renderBoard(); renderLive();
+    await sleep(a.t === 'atk' || a.hex.length ? 820 : 520);
+    stamp = false; kept = null; told = '';
+    if (a.dead) { Sfx.lose(); busy = false; commit(); renderAll(); return; }
+    E.endTurn(S); busy = false; commit(); renderAll(); flash($('plan'), 'pop');
+  }
+
+  function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(null); }
+
+  /* ── runs, saving, switches ── */
+  function commit() { stable = JSON.parse(JSON.stringify(S)); store.set(RUN, stable); }
+  function newRun() {
+    S = E.newRun({ refill: prefs.refill, bust: prefs.stun ? 'stun' : 'keep' });
+    E.startFight(S); sel.clear(); uiSheet = null; busy = false; stamp = false; kept = null; told = '';
+    commit(); renderAll(true);
+  }
+  const valid = s => s && s.v === 1 && Array.isArray(s.chips) && typeof s.hp === 'number' && s.gear && s.lanes && s.fill && (s.screen !== 'fight' || s.en);
+  function start(data) {
+    Object.assign(prefs, store.get(PREFS) || {});
+    const saved = (data && data.S) || store.get(RUN);
+    if (!valid(saved)) return newRun();
+    S = saved; S.rules = { refill: prefs.refill, bust: prefs.stun ? 'stun' : 'keep' };
+    stable = JSON.parse(JSON.stringify(S)); renderAll(true);
+  }
+
+  $('draw').addEventListener('click', onDraw);
+  $('stop').addEventListener('click', onStop);
+  $('bagBtn').addEventListener('click', () => { if (uiSheet === 'keep') return; Sfx.tap(); uiSheet = 'bag'; renderSheet(); });
+  $('menuBtn').addEventListener('click', () => { if (uiSheet === 'keep') return; Sfx.tap(); uiSheet = 'menu'; renderSheet(); });
+  $('sheet').addEventListener('click', ev => {
+    const t = ev.target.closest('button');
+    if (!t) { if (ev.target === $('sheet') && (uiSheet === 'menu' || uiSheet === 'bag')) { uiSheet = null; renderSheet(); } return; }
+    const d = t.dataset; Sfx.tap();
+    const next = () => { commit(); renderAll(S.screen === 'fight'); };
+    if (d.pick != null) {
+      const i = +d.pick;
+      if (sel.has(i)) sel.delete(i); else { if (sel.size >= S.offer.take) sel.delete(sel.values().next().value); sel.add(i); }
+      renderSheet();
+    } else if (t.id === 'take') { E.takeChips(S, [...sel], rnd); sel.clear(); next(); }
+    else if (d.gear != null) { E.takeGear(S, d.gear || null, rnd); next(); }
+    else if (d.camp) { E.camp(S, d.camp, rnd); next(); }
+    else if (d.keep) resolveSeq(d.keep);
+    else if (t.id === 'again') newRun();
+    else if (t.id === 'close') { uiSheet = null; renderSheet(); }
+    else if (d.sw) {
+      prefs[d.sw] = !prefs[d.sw]; store.set(PREFS, prefs);
+      S.rules = { refill: prefs.refill, bust: prefs.stun ? 'stun' : 'keep' };
+      renderSheet();
+    }
+  });
+  addEventListener('keydown', ev => {
+    if (ev.repeat || ev.target.closest('button')) return;
+    if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'd') { ev.preventDefault(); onDraw(); } else if (ev.key === 's') onStop();
+  });
+
+  // A republish reloads the page for anyone who has it open: hand the run back to the new page.
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({ S: stable }));
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+  window.__grabbag = { state: () => S, busy: () => busy, newRun, render: renderAll };   // for tests
+})();
+</script>
+</body>
+</html>
