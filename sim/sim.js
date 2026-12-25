@@ -1,154 +1,127 @@
-// Balance simulator. Bots play whole runs on the engine inside index.html.
+// Balance simulator. Bots play whole runs on the engine that lives inside index.html.
 //
-//   node sim/sim.js              the tables below, 400 runs per row
-//   node sim/sim.js --runs 1000  more runs per row
-//   node sim/sim.js --deep       also run the slower look-ahead bot
-//
-// The main bot is a stand-in for a person with a simple rule: keep drawing while the
-// chance that the next chip busts you is under a fixed threshold.
+//   node sim/sim.js                     win rates for each class, by how greedy the bot is
+//   node sim/sim.js --runs 1000         more runs per row
+//   node sim/sim.js --class wizard      one class only
+//   node sim/sim.js --items knight      how strong each piece of gear, spell and charm is for a class
 const E = require('./engine.js');
-
-const arg = name => { const i = process.argv.indexOf('--' + name); return i < 0 ? null : process.argv[i + 1] || true; };
-const RUNS = +arg('runs') || 400;
-
+const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || true; };
+const RUNS = +arg('runs') || 300;
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-// ── players ────────────────────────────────────────────────────────────────
-
-// Nothing left to gain this turn: the kill is on the board, or the gear that matters is full.
-function done(S) {
-  const f = E.forecast(S), capA = E.GEAR[S.gear.atk].track.length, capD = E.GEAR[S.gear.def].track.length;
-  return f.kills || (S.fill.atk >= capA && (f.blk >= f.incoming || S.fill.def >= capD));
-}
-
-// Share of the chips still in the bag that would bust you right now.
+// The chance that the next chip ends the turn.
+const bombWorth = (S, c) => (c.v >= 3 && E.has(S, 'fuse') ? 2 : c.v);
 function danger(S) {
-  const pool = S.bag.length ? S.bag : S.discard;
-  return pool.filter(c => c.k === 'bomb' && S.bust + c.v > S.turnLimit).length / pool.length;
+  const pool = S.bag.length ? S.bag : S.discard; if (!pool.length) return 1;
+  if (S.peek != null) { const p = S.bag.find(c => c.id === S.peek); if (p) return p.k === 'bomb' && S.bust + bombWorth(S, p) > S.turnLimit ? 1 : 0; }
+  return pool.filter(c => c.k === 'bomb' && S.bust + bombWorth(S, c) > S.turnLimit).length / pool.length;
 }
 
-const threshold = theta => S => !done(S) && danger(S) < theta;
-
-// Looks `depth` chips ahead and compares stopping with drawing. Slow; values health at `wH` damage.
-function lookahead(depth, wH = 2.5) {
-  return S => {
-    const tA = E.GEAR[S.gear.atk].track, tD = E.GEAR[S.gear.def].track, it = E.intent(S);
-    const incoming = it.t === 'atk' ? it.n : 0, keepRule = S.rules.bust === 'keep', w = wH * (2 - S.hp / S.maxHp);
-    const V = (fa, fd) => {
-      const dmg = fa ? tA[fa - 1] : 0, blk = fd ? tD[fd - 1] : 0;
-      const dealt = Math.max(0, Math.min(S.en.hp, dmg - S.en.block)), kills = dealt >= S.en.hp, taken = kills ? 0 : Math.max(0, incoming - blk);
-      return dealt - taken * w + (kills ? 3 : 0) - (taken >= S.hp ? 500 : 0);
-    };
-    const types = [], index = new Map();
-    const count = (c, where) => { const key = c.k + c.v + (c.p || ''); if (!index.has(key)) { index.set(key, types.length); types.push({ k: c.k, v: c.v, p: c.p, bag: 0, dis: 0 }); } types[index.get(key)][where]++; };
-    S.bag.forEach(c => count(c, 'bag')); S.discard.forEach(c => count(c, 'dis'));
-    const T = types.length, none = new Array(T).fill(0), last = E.lastChip(S), bombs = S.lanes.bomb;
-    const closer = last && last.p === 'closer' ? last : null;
-    const stop = st => { let fa = st.fa, fd = st.fd; const c = st.cl >= 0 ? types[st.cl] : st.cl === -2 ? closer : null; if (c) { if (c.k === 'atk') fa = Math.min(tA.length, fa + c.v); else fd = Math.min(tD.length, fd + c.v); } return V(fa, fd); };
-    const bust = st => (keepRule ? Math.max(V(st.fa, 0), V(0, st.fd)) : V(0, 0));
-    const apply = (st, i) => {
-      const t = types[i], n = { fa: st.fa, fd: st.fd, bust: st.bust, lb: st.lb, cl: -1, bag: st.bag.slice(), dis: st.dis, n: st.n - 1, nd: st.nd, left: st.left - 1, busted: false };
-      n.bag[i]--;
-      if (t.k === 'bomb') { n.bust += t.v; n.lb = t.v; n.busted = n.bust > S.turnLimit; }
-      else {
-        if (t.k === 'atk') n.fa = Math.min(tA.length, n.fa + t.v); else n.fd = Math.min(tD.length, n.fd + t.v);
-        if (t.p === 'closer') n.cl = i;
-        if (t.p === 'douse' && n.bust > 0) { n.bust -= Math.min(n.bust, n.lb || 1); n.lb = n.bust > 0 ? 1 : 0; }
-      }
-      return n;
-    };
-    const memo = new Map();
-    const drawValue = st => {
-      if (st.n === 0) { if (st.nd === 0 || S.rules.refill) return -Infinity; st = Object.assign({}, st, { bag: st.dis, dis: none, n: st.nd, nd: 0 }); }
-      let total = 0;
-      for (let i = 0; i < T; i++) if (st.bag[i] > 0) { const s2 = apply(st, i); total += st.bag[i] / st.n * (s2.busted ? bust(s2) : best(s2)); }
-      return total;
-    };
-    const best = st => {
-      const s = stop(st); if (st.left <= 0) return s;
-      const key = st.bag.join() + '|' + st.fa + '|' + st.fd + '|' + st.bust + '|' + st.cl + '|' + st.lb + '|' + st.nd;
-      if (!memo.has(key)) memo.set(key, Math.max(s, drawValue(st)));
-      return memo.get(key);
-    };
-    const now = { fa: S.fill.atk, fd: S.fill.def, bust: S.bust, lb: bombs.length ? bombs[bombs.length - 1].v : 0, cl: closer ? -2 : -1, bag: types.map(t => t.bag), dis: types.map(t => t.dis), n: S.bag.length, nd: S.discard.length, left: depth };
-    const peek = S.peek != null && S.bag.find(c => c.id === S.peek);
-    const next = peek ? apply(now, index.get(peek.k + peek.v + (peek.p || ''))) : null;
-    return (peek ? (next.busted ? bust(next) : best(next)) : drawValue(now)) > stop(now) + 1e-9;
-  };
+// The stand-in player: keeps drawing while the next chip is unlikely to bust, and knows about diamonds.
+function keepDrawing(S, theta) {
+  if (!E.canDraw(S)) return false;
+  const f = E.forecast(S), d = danger(S);
+  if (f.kills) return false;
+  let th = theta; if (E.has(S, 'flask') && !S.used.flask) th = Math.max(th * 2.5, 0.3);
+  if (S.gear) {
+    const capA = S.gear.atk.track.length, capD = S.gear.def.track.length;
+    if (S.fill.atk >= capA && (f.taken === 0 || S.fill.def >= capD)) return false;        // nothing left to gain
+    if (d > 0) {
+      const p = E.payoff(S);
+      if (p.dodge && f.incoming > 0 && f.incoming > p.blk + 2) return false;              // standing on a dodge
+      if (p.notes.atk.some(n => n.t === 'star') && f.taken <= 3 && d >= th / 3) return false;   // standing on a double hit
+    }
+  }
+  return d < th;
 }
 
-// ── one run ────────────────────────────────────────────────────────────────
-
-// Takes the biggest chips on offer, leaning toward whichever colour is behind.
 function pickChips(S) {
-  const total = { atk: 0, def: 0 };
-  for (const c of S.chips) if (c.k !== 'bomb') total[c.k] += c.v;
-  const score = o => o.v + (o.p ? 1 : 0) + (total[o.k] <= total[o.k === 'atk' ? 'def' : 'atk'] ? 0.6 : 0);
-  return S.offer.opts.map((o, i) => [score(o), i]).sort((a, b) => b[0] - a[0]).slice(0, S.offer.take).map(x => x[1]);
+  const o = S.offer, tot = { atk: 0, def: 0, fire: 0, frost: 0, bolt: 0 }, need = { fire: 0, frost: 0, bolt: 0 };
+  for (const c of S.chips) { if (c.k === 'mana') { if (c.e !== 'any') tot[c.e] += c.v; } else if (c.k !== 'bomb') tot[c.k] += c.v; }
+  if (S.spells) for (const sp of S.spells) for (const e of sp.need) need[e]++;
+  const score = c => {
+    if (c.spell) {   // worth learning if the bag could still turn the whole book over one and a half times
+      const m = E.bookMath(S, c.spell);
+      return Math.min(...Object.keys(m.need).filter(e => m.need[e]).map(e => (m.have[e] + m.have.any / 3) / m.need[e])) >= 1.5 ? 6 : 1;
+    }
+    if (c.k === 'mana') return c.e === 'any' ? c.v + 1.2 : c.v + 2 * need[c.e] / (tot[c.e] + 2);
+    return c.v + (c.p ? 1 : 0) + (c.e ? 1.3 : 0) + (tot[c.k] <= tot[c.k === 'atk' ? 'def' : 'atk'] ? 0.6 : 0);
+  };
+  return o.opts.map((c, i) => [score(c), i]).sort((a, b) => b[0] - a[0]).slice(0, o.take).map(x => x[1]);
 }
+function pickFence(S) { const g = S.offer.groups; let best = -1; g.forEach((x, i) => { if (!x.p && !x.e && x.v <= 2 && (best < 0 || x.v < g[best].v)) best = i; }); return best < 0 ? null : best; }
+function pickCamp(S) { const o = S.offer; if (S.maxHp - S.hp >= 10) return 'rest'; if (o.defuse >= 2) return 'defuse'; return o.sharpen.length ? 'sharpen' : 'rest'; }
 
-// gear: { atk, def } forces a choice ('' keeps the starting gear); anything left out is picked at random.
-function playRun(seed, keepDrawing, rules, gear = {}) {
-  const rng = rng32(seed), S = E.newRun(rules), fights = [];
-  E.startFight(S);
+// opt.setup(S) changes the run before it starts; opt.chest(S, opts) picks from a chest (null leaves it).
+function playRun(seed, clsKey, theta, opt = {}) {
+  const rng = rng32(seed), S = E.newRun(clsKey, rng), fights = [];
+  if (opt.setup) { opt.setup(S); S.tally.turns = 0; E.startFight(S, rng); }   // start fight one again, now holding it
   for (let guard = 0; S.screen !== 'won' && S.screen !== 'lost' && guard < 1e5; guard++) {
     if (S.screen === 'fight') {
-      const f = fights[S.fight] || (fights[S.fight] = { turns: 0, taken: 0 });
-      while (E.canDraw(S) && keepDrawing(S)) E.draw(S, rng);
-      let keep = null;
-      if (S.busted && S.rules.bust === 'keep') { const p = E.payoff(S), it = E.intent(S); keep = Math.min(it.t === 'atk' ? it.n : 0, p.blk) * 2 > p.dmg ? 'def' : 'atk'; }
+      const f = fights[S.at] || (fights[S.at] = { turns: 0 });
+      while (keepDrawing(S, theta)) E.draw(S, rng);
       f.turns++;
-      if (E.resolve(S, keep).dead) { E.winFight(S, rng); continue; }
-      const a = E.enemyAct(S); f.taken += a.taken;
+      if (S.en.hp <= 0) { E.winFight(S, rng); continue; }
+      const r = E.resolve(S); if (r.lost) break;
+      if (r.dead) { E.winFight(S, rng); continue; }
+      const a = E.enemyAct(S);
       if (a.dead) break;
-      E.endTurn(S);
+      if (a.killed) { E.winFight(S, rng); continue; }
+      E.endTurn(S, rng);
     } else if (S.screen === 'chips') E.takeChips(S, pickChips(S), rng);
-    else if (S.screen === 'gear') { const want = gear[S.offer.slot]; E.takeGear(S, want == null ? S.offer.opts[Math.floor(rng() * S.offer.opts.length)] : want || null, rng); }
-    else E.camp(S, S.hp <= S.maxHp - 8 ? 'rest' : 'purge', rng);
+    else if (S.screen === 'fence') E.fence(S, pickFence(S), rng);
+    else if (S.screen === 'chest') E.takeChest(S, opt.chest ? opt.chest(S, S.offer.opts) : Math.floor(rng() * S.offer.opts.length), rng);
+    else if (S.screen === 'fork') E.fork(S, Math.floor(rng() * S.offer.opts.length), rng);
+    else if (S.screen === 'camp') E.camp(S, pickCamp(S), rng);
+    else if (S.screen === 'smith') E.smith(S, Math.floor(rng() * S.offer.opts.length), rng);
+    else if (S.screen === 'peddler') E.peddle(S, Math.floor(rng() * S.offer.opts.length), rng);
+    else if (S.screen === 'gamble') { if (S.offer.result) E.advance(S, rng); else { const share = S.chips.filter(c => c.k === 'bomb').length / S.chips.length; E.gamble(S, Math.pow(1 - share, 3) > 0.42 && S.hp > 12, rng); } }
+    else throw new Error('unknown screen ' + S.screen);
   }
-  return { won: S.screen === 'won', fight: S.fight, tally: S.tally, fights };
+  return { won: S.screen === 'won', at: S.at, hp: S.hp, tally: S.tally, fights };
 }
 
-function batch(keepDrawing, rules, gear, runs = RUNS) {
-  const n = E.ENEMIES.length, per = E.ENEMIES.map(() => ({ seen: 0, turns: 0, taken: 0, died: 0 }));
+function batch(clsKey, theta, opt, runs = RUNS) {
   let wins = 0, busts = 0, turns = 0, draws = 0;
+  const died = E.PATH.map(() => 0), per = E.PATH.map(() => ({ n: 0, turns: 0 }));
   for (let i = 0; i < runs; i++) {
-    const r = playRun(9000 + i, keepDrawing, rules, gear);
-    if (r.won) wins++; else per[Math.min(r.fight, n - 1)].died++;
+    const r = playRun(4000 + i, clsKey, theta, opt);
+    if (r.won) wins++; else died[r.at]++;
     busts += r.tally.busts; turns += r.tally.turns; draws += r.tally.draws;
-    r.fights.forEach((f, k) => { if (f) { per[k].seen++; per[k].turns += f.turns; per[k].taken += f.taken; } });
+    r.fights.forEach((f, k) => { if (f) { per[k].n++; per[k].turns += f.turns; } });
   }
-  return { win: wins / runs, bustsPerRun: busts / runs, bustPerTurn: busts / turns, chipsPerTurn: draws / turns, turnsPerRun: turns / runs, per, runs };
+  return { win: wins / runs, bustsPerRun: busts / runs, chipsPerTurn: draws / turns, turnsPerRun: turns / runs, died: died.map(d => d / runs), per };
 }
+module.exports = { E, playRun, batch, keepDrawing, danger, rng32 };
 
-// ── reports ────────────────────────────────────────────────────────────────
-
-const pct = x => (100 * x).toFixed(0).padStart(3) + '%';
-const col = (s, w) => String(s).padEnd(w);
-const RULES = { stun: { refill: true, bust: 'stun' }, keep: { refill: true, bust: 'keep' }, 'discard pile': { refill: false, bust: 'stun' } };
-
-console.log(`${RUNS} runs per row. Gear swaps are taken at random unless a table says otherwise.\n`);
-
-console.log('1. How much risk pays? (stop drawing once the chance of busting on the next chip reaches the threshold)\n');
-console.log(col('threshold', 11) + Object.keys(RULES).map(k => col(k + ': win  busts/run', 28)).join(''));
-for (const theta of [0.05, 0.1, 0.15, 0.2, 0.3]) {
-  console.log(col(pct(theta), 11) + Object.values(RULES).map(r => { const b = batch(threshold(theta), r); return col(`${pct(b.win)}   ${b.bustsPerRun.toFixed(1)}`, 28); }).join(''));
-}
-
-console.log('\n2. Gear, default rules: win rate for the 10% player and the 18% player\n');
-const A = ['', 'dagger', 'hammer'], D = ['', 'buckler', 'plate'];
-console.log(col('', 12) + D.map(d => col(d || 'shield', 16)).join(''));
-for (const a of A) console.log(col(a || 'sword', 12) + D.map(d => col(`${pct(batch(threshold(0.1), RULES.stun, { atk: a, def: d }).win)} ${pct(batch(threshold(0.18), RULES.stun, { atk: a, def: d }).win)}`, 16)).join(''));
-
-console.log('\n3. Fight by fight, default rules, 10% player\n');
-const b = batch(threshold(0.1), RULES.stun);
-console.log(col('fight', 12) + col('turns', 8) + col('damage taken', 15) + 'runs ending here');
-b.per.forEach((f, k) => console.log(col(E.ENEMIES[k].name, 12) + col(f.seen ? (f.turns / f.seen).toFixed(1) : '-', 8) + col(f.seen ? (f.taken / f.seen).toFixed(1) : '-', 15) + pct(f.died / b.runs)));
-console.log(`\nA run is about ${b.turnsPerRun.toFixed(0)} turns and ${(b.turnsPerRun * b.chipsPerTurn).toFixed(0)} chips drawn (${b.chipsPerTurn.toFixed(1)} a turn).`);
-
-if (arg('deep')) {
-  const runs = Math.min(RUNS, 200);
-  console.log(`\n4. Look-ahead bot, three chips deep (${runs} runs per row)\n`);
-  console.log(col('rules', 16) + col('win', 7) + 'busts per turn');
-  for (const [name, r] of Object.entries(RULES)) { const d = batch(lookahead(3), r, {}, runs); console.log(col(name, 16) + col(pct(d.win), 7) + pct(d.bustPerTurn)); }
+if (require.main === module) {
+  const pct = x => (100 * x).toFixed(0).padStart(3) + '%';
+  const fights = E.PATH.map((p, i) => i).filter(i => E.isFight({ t: E.PATH[i][0] }));
+  if (arg('items')) {
+    // Start a run already holding one thing, take nothing from chests, and compare with the starting kit.
+    const cls = arg('items') === true ? 'knight' : arg('items'), th = +arg('stop') || 0.1, none = () => null;
+    const inst = key => ({ key, track: E.GEAR[key].track.slice(), stars: (E.GEAR[key].stars || []).slice() });
+    const row = (label, setup) => console.log(`  ${label.padEnd(18)} ${pct(batch(cls, th, { chest: none, setup }).win)}`);
+    console.log(`${cls}: win rate when the run starts with one extra thing (${RUNS} runs each, bot stops at a ${pct(th).trim()} bust chance, chests left shut)`);
+    row('starting kit', null);
+    if (E.CLASSES[cls].gear) for (const slot of ['atk', 'def']) {
+      console.log(slot === 'atk' ? ' weapons' : ' armour');
+      for (const k in E.GEAR) if (E.GEAR[k].slot === slot && k !== E.CLASSES[cls].gear[slot]) row(E.GEAR[k].name, S => { S.gear[slot] = inst(k); });
+    } else {
+      console.log(' spells');
+      for (const k in E.SPELLS) if (!E.CLASSES[cls].spells.includes(k)) row(E.SPELLS[k].name, S => { S.spells.push({ key: k, need: E.SPELLS[k].need.slice(), pow: 1 }); });
+    }
+    console.log(' charms');
+    for (const k in E.CHARMS) if (!(E.CHARMS[k].not || []).includes(cls)) row(E.CHARMS[k].name, S => { S.charms.push(k); if (k === 'locket') { S.maxHp += 8; S.hp += 8; } });
+  } else {
+    console.log(`${RUNS} runs per row. "Ends at" is the share of runs lost at each of the nine fights; "turns" is how long each fight lasts.`);
+    for (const c of (arg('class') ? [arg('class')] : Object.keys(E.CLASSES))) {
+      console.log(`\n${E.CLASSES[c].name}`);
+      for (const th of [0.05, 0.1, 0.15, 0.2, 0.3]) {
+        const b = batch(c, th);
+        console.log(`  stops at ${pct(th)}: wins ${pct(b.win)}  busts/run ${b.bustsPerRun.toFixed(1)}  chips/turn ${b.chipsPerTurn.toFixed(1).padStart(4)}  turns/run ${b.turnsPerRun.toFixed(0)}` +
+          `  | ends at ${fights.map(i => (100 * b.died[i]).toFixed(0)).join(' ')}  | turns ${fights.map(i => (b.per[i].n ? (b.per[i].turns / b.per[i].n).toFixed(1) : '-')).join(' ')}`);
+      }
+    }
+  }
 }

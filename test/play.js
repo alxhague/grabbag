@@ -1,65 +1,92 @@
-// Taps through whole runs in a real browser and checks every number on screen against the engine.
+// Taps through whole runs in a real browser and checks what is on screen against the engine after every tap.
 //
 //   npm i --no-save playwright && npx playwright install chromium
-//   node test/play.js            three runs on the default rules, then one with both switches flipped
+//   node test/play.js            two runs with each class
+//   RUNS=5 node test/play.js     more of them
 //
 // PLAYWRIGHT=/path/to/playwright and CHROME=/path/to/chrome point it at existing installs.
 const path = require('path');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const RUNS = +(process.env.RUNS || 2), THETA = 0.12;
 
-const page$ = async () => {
+// Everything the screen shows that the engine also knows. Runs inside the page.
+const mismatches = () => {
+  const S = __grabbag.state(), E = Engine, out = [], text = id => document.getElementById(id).textContent, num = id => parseInt(text(id), 10);
+  const count = sel => document.querySelectorAll(sel).length;
+  if (num('meHp') !== S.hp) out.push(`health shows ${text('meHp')}, engine says ${S.hp}`);
+  if (S.screen === 'fight') {
+    const p = E.payoff(S);
+    if (num('foeHp') !== S.en.hp) out.push(`enemy health shows ${text('foeHp')}, engine says ${S.en.hp}`);
+    if (num('val-bomb') !== S.bust) out.push(`bust row shows ${text('val-bomb')}, engine says ${S.bust}`);
+    if (count('[data-lane="bomb"] .pill') !== S.lanes.bomb.length) out.push('bombs in the bust row');
+    if (count('#charms .charm') !== S.charms.length) out.push('charms');
+    if (S.spells) {
+      const lit = S.spells.reduce((a, sp, i) => a + (S.book[i].done ? sp.need.length : S.book[i].got.filter(Boolean).length), 0);
+      if (num('val-def') !== S.blk) out.push(`block shows ${text('val-def')}, engine says ${S.blk}`);
+      if (count('.lane.book .pip.on') !== lit) out.push(`${count('.lane.book .pip.on')} slots lit, engine says ${lit}`);
+      if (count('.lane.book .spell') !== S.spells.length) out.push('spell rows');
+    } else {
+      if (!S.busted && num('val-atk') !== p.dmg) out.push(`damage shows ${text('val-atk')}, engine says ${p.dmg}`);
+      if (!S.busted && num('val-def') !== p.blk) out.push(`block shows ${text('val-def')}, engine says ${p.blk}`);
+      for (const k of ['atk', 'def']) {
+        if (count(`[data-lane="${k}"] .pill:not(.maybe)`) !== S.lanes[k].filter(c => c.b > c.a).length) out.push(`chips in the ${k} track`);
+        if (count(`[data-lane="${k}"] .slot.on`) !== p.fill[k]) out.push(`spaces lit in the ${k} track`);
+      }
+    }
+  }
+  if (document.getElementById('sheet').classList.contains('on') !== (S.screen !== 'fight')) out.push(`sheet is wrong for screen ${S.screen}`);
+  if (document.documentElement.scrollHeight > innerHeight + 1) out.push('page is taller than the screen');
+  return out;
+};
+
+// The stand-in player's view of a fight. Runs inside the page.
+const view = theta => {
+  const S = __grabbag.state(), E = Engine;
+  if (S.screen !== 'fight') return { screen: S.screen, offer: S.offer, at: S.at, hp: S.hp };
+  const worth = c => (c.v >= 3 && E.has(S, 'fuse') ? 2 : c.v), pool = S.bag.length ? S.bag : S.discard;
+  let danger = pool.length ? pool.filter(c => c.k === 'bomb' && S.bust + worth(c) > S.turnLimit).length / pool.length : 1;
+  if (S.peek != null) { const p = S.bag.find(c => c.id === S.peek); if (p) danger = p.k === 'bomb' && S.bust + worth(p) > S.turnLimit ? 1 : 0; }
+  return { screen: 'fight', at: S.at, draw: E.canDraw(S) && !E.forecast(S).kills && danger < theta };
+};
+
+(async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '' }));   // fonts do not matter here
-  const page = await ctx.newPage(), errors = [];
+  const page = await ctx.newPage(), errors = [], wrong = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('file://' + path.join(__dirname, '..', 'index.html'));
   await page.waitForFunction(() => window.__grabbag && window.__grabbag.state());
-  return { browser, page, errors };
-};
+  const check = async where => { const bad = await page.evaluate(mismatches); if (bad.length) wrong.push(`${where}: ${bad.join('; ')}`); };
+  const any = n => Math.floor(Math.random() * n);
 
-// What the engine says, and what the screen shows.
-const look = page => page.evaluate(() => {
-  const s = __grabbag.state(), p = Engine.payoff(s), live = s.screen === 'fight', num = id => +document.getElementById(id).firstChild.textContent;
-  return {
-    screen: s.screen, fight: s.fight, hp: s.hp, busted: s.busted, bust: s.bust, limit: s.turnLimit, busy: __grabbag.busy(), tally: s.tally,
-    bag: (s.bag || []).map(c => [c.k, c.v]), canDraw: Engine.canDraw(s), fc: live ? Engine.forecast(s) : null,
-    room: live && (s.fill.atk < Engine.GEAR[s.gear.atk].track.length || s.fill.def < Engine.GEAR[s.gear.def].track.length),
-    engine: [p.dmg, p.blk, s.bust, s.hp, s.en ? s.en.hp : 0], shown: [num('val-atk'), num('val-def'), num('val-bomb'), num('meHp'), num('foeHp')],
-  };
-});
-
-async function playRuns(page, runs, label) {
-  let wrong = 0; const ends = [];
-  for (let run = 0; run < runs; run++) {
-    for (let step = 0; step < 5000; step++) {
-      const s = await look(page);
-      if (s.screen === 'won' || s.screen === 'lost') { ends.push(`${s.screen} at fight ${Math.min(s.fight + 1, 7)}, ${s.tally.turns} turns, ${s.tally.busts} busts`); await page.click('#again'); break; }
-      if (s.screen === 'chips') { await page.click('[data-pick="0"]'); await page.click('[data-pick="1"]'); await page.click('#take'); continue; }
-      if (s.screen === 'gear') { const g = await page.$$('[data-gear]'); await g[run % g.length].click(); continue; }
-      if (s.screen === 'camp') { await page.click('[data-camp="rest"]'); continue; }
-      if (s.busy) { if (await page.$('[data-keep]')) await page.click('[data-keep="atk"]'); await page.waitForTimeout(25); continue; }
-      if (!s.busted && s.engine.join() !== s.shown.join()) { wrong++; console.log('  screen and engine disagree:', s.shown.join(), 'vs', s.engine.join()); }
-      const danger = s.bag.filter(c => c[0] === 'bomb' && s.bust + c[1] > s.limit).length / Math.max(1, s.bag.length);
-      if (s.canDraw && s.room && !s.fc.kills && danger < 0.12) await page.click('#draw');
-      else { await page.click('#stop'); await page.waitForFunction(() => !__grabbag.busy(), null, { timeout: 15000 }).catch(() => {}); }
+  for (const cls of await page.evaluate(() => Object.keys(Engine.CLASSES))) {
+    const ends = [];
+    for (let run = 0; run < RUNS; run++) {
+      if (!(await page.$('[data-cls]'))) { await page.click('#menuBtn'); await page.click('#again'); }
+      await page.click(`[data-cls="${cls}"]`);
+      for (let step = 0; step < 5000; step++) {
+        await page.waitForFunction(() => !__grabbag.busy());
+        const s = await page.evaluate(view, THETA), o = s.offer, where = `${cls}, run ${run + 1}, stop ${s.at + 1}, ${s.screen}`;
+        await check(where);
+        if (s.screen === 'fight') { await page.click(s.draw ? '#draw' : '#stop'); if (s.draw) await check(where + ' after a draw'); continue; }
+        if (s.screen === 'won' || s.screen === 'lost') { ends.push(`${s.screen} at stop ${s.at + 1}`); await page.click('#again'); break; }
+        if (s.screen === 'chips') { for (let i = 0; i < o.take; i++) await page.click(`[data-pick="${i}"]`); await page.click('#take'); }
+        else if (s.screen === 'fence') await page.click(`[data-fence="${any(o.groups.length)}"]`);
+        else if (s.screen === 'chest') await page.click(`[data-chest="${any(o.opts.length)}"]`);
+        else if (s.screen === 'fork') await page.click(`[data-fork="${any(o.opts.length)}"]`);
+        else if (s.screen === 'camp') await page.click(`[data-camp="${s.hp < 22 || !o.sharpen.length ? 'rest' : o.defuse && any(2) ? 'defuse' : 'sharpen'}"]`);
+        else if (s.screen === 'smith') await page.click(`[data-smith="${any(o.opts.length)}"]`);
+        else if (s.screen === 'peddler') await page.click(`[data-ped="${any(o.opts.length)}"]`);
+        else if (s.screen === 'gamble') await page.click(o.result ? '[data-next]' : '[data-gamble="1"]');
+        else { wrong.push(`${where}: no idea what to tap`); break; }
+      }
     }
+    console.log(`${cls}: ${ends.join(', ')}`);
   }
-  console.log(label + ':', ends.join(' | '));
-  return wrong + (ends.length === runs ? 0 : 1);
-}
-
-(async () => {
-  const { browser, page, errors } = await page$();
-  let failed = await playRuns(page, 3, 'default rules');
-  await page.click('#menuBtn'); await page.click('#sw-stun'); await page.click('#sw-refill'); await page.click('#again');
-  failed += await playRuns(page, 1, 'keep one + discard pile');
-  await page.reload(); await page.waitForFunction(() => window.__grabbag && window.__grabbag.state());
-  const back = await look(page);
-  if (back.screen !== 'fight' || back.fight !== 0) { failed++; console.log('  a fresh run did not come back after a reload'); }
-  if (errors.length) { failed++; console.log('  page errors:', errors); }
   await browser.close();
-  console.log(failed ? 'FAILED' : 'ok');
-  process.exit(failed ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+  console.log(wrong.length ? `\n${wrong.length} mismatches:\n  ${wrong.slice(0, 20).join('\n  ')}` : '\nScreen and engine agreed after every tap.');
+  if (errors.length) console.log(`${errors.length} page errors:\n  ${errors.slice(0, 10).join('\n  ')}`);
+  process.exit(wrong.length || errors.length ? 1 : 0);
+})().catch(e => { console.error(e.message); process.exit(1); });

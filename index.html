@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grab Bag</title>
-<meta name="claude:search" content="Grab Bag is a one-player push-your-luck battler made for a phone held upright. You draw numbered chips from a bag: red chips fill your weapon track, blue chips fill your armour track, and black bombs fill a bust row that wastes your turn if it overflows. Stop when you like, then the enemy does what it said it would. Flat butter-yellow board, bright chips and big bouncy numbers; a bag-building roguelike battler.">
+<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler and a gambler in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Grab Bag. A toy-box board: one flat butter field, primary-colour chips, bouncy numerals.
-     Their side sits on top in the enemy's own colour. Your three rows and two thumb buttons sit below. */
+     Their side sits on top in the enemy's own colour. Your gear (or spellbook), the bust row and two thumb buttons sit below. */
   --field:#FFCB3D; --card:#FFDD7C; --slot:#F0AE18; --ink:#1C1B22; --paper:#FFF7E0;
   --atk:#E5383B; --def:#2456D6; --bomb:#1C1B22;
+  --fire:#EE6100; --frost:#0B9CC7; --bolt:#7B3FE4;   /* the three elements: on chips as a badge, on gear as an outline */
   --display:"DynaPuff","Fredoka","Trebuchet MS",system-ui,sans-serif;
   --body:"Fredoka","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
@@ -35,17 +36,19 @@ button:focus-visible{outline:.18rem solid var(--def);outline-offset:.15rem}
   min-height:0;display:flex;transition:background .35s}
 #foe .wrap{display:flex;flex-direction:column;min-height:0;padding-top:env(safe-area-inset-top);padding-bottom:.9rem}
 .top{display:flex;align-items:center;gap:.5rem;height:2.7rem;flex:none;--claude-height:1.9rem;--claude-radius:1rem;--claude-color:var(--on);--claude-background:transparent;--claude-font-family:var(--body)}
-.pips{display:flex;gap:.28rem;align-items:center;margin-right:auto;min-width:0;overflow:hidden;white-space:nowrap}
-.pips i{width:.55rem;height:.55rem;border-radius:50%;background:currentColor;opacity:.25;flex:none}
+.pips{display:flex;gap:.27rem;align-items:center;margin-right:auto;min-width:0;overflow:hidden;white-space:nowrap;padding:.34rem .3rem}
+.pips i{width:.44rem;height:.44rem;border-radius:50%;background:currentColor;opacity:.28;flex:none}
+.pips i.i{width:.4rem;height:.4rem;border-radius:.08rem;transform:rotate(45deg)}   /* an interlude */
+.pips i.m{width:.66rem;height:.66rem}                                               /* a mini-boss */
+.pips i.b{width:.82rem;height:.82rem;border-radius:.24rem}                          /* the boss */
 claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .pips i.done{opacity:1}
-.pips i.now{opacity:1;width:1.5rem;border-radius:.4rem}
-.pips span{font-size:.8rem;font-weight:600;margin-left:.35rem;letter-spacing:.01em}
+.pips i.now{opacity:1;box-shadow:0 0 0 .12rem var(--panel),0 0 0 .25rem currentColor}
 .tool{flex:none;height:1.9rem;padding:0 .75rem;border-radius:1rem;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:.3rem;
   background:color-mix(in srgb,var(--on) 12%,transparent)}
 .tool:active{transform:scale(.95)}
 .art{flex:1;min-height:0;display:grid;place-items:center;position:relative}
-.art svg{height:100%;max-height:13rem;width:auto;max-width:78%;overflow:visible}
+.art svg{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-height:13rem;overflow:visible}
 .art svg .b{fill:var(--body)} .art svg .d{fill:color-mix(in srgb,var(--body) 72%,#000)} .art svg .l{fill:color-mix(in srgb,var(--body) 55%,#fff)}
 .art svg .w{fill:#fff} .art svg .k{fill:var(--ink)} .art svg .c{fill:var(--paper)}
 .art.in svg{animation:arrive .5s cubic-bezier(.2,1.3,.4,1) both}
@@ -56,6 +59,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 @keyframes hit{20%{transform:translateX(-.6rem) rotate(-4deg);filter:brightness(2)}55%{transform:translateX(.45rem) rotate(3deg)}}
 @keyframes lunge{40%{transform:translateY(1.6rem) scale(1.12)}}
 @keyframes gone{to{transform:translateY(1rem) scale(.3) rotate(18deg);opacity:0}}
+.where{flex:none;font-size:.7rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;opacity:.72;margin-bottom:.12rem}
 .who{display:flex;align-items:baseline;gap:.5rem;flex:none}
 .who h1{font:700 1.7rem/1 var(--display);margin:0;letter-spacing:.01em}
 .who .hpn{margin-left:auto;font:700 1.15rem/1 var(--display)}
@@ -77,47 +81,81 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 /* ── your board ─────────────────────────────────────────── */
 #board .wrap{display:grid;gap:.42rem;padding-top:.6rem;position:relative}
 .lane{background:var(--card);border-radius:1rem;padding:.5rem .6rem .5rem;--c:var(--atk);transition:opacity .2s,filter .2s}
-.lane.def{--c:var(--def)} .lane.bust{--c:var(--bomb)}
+.lane.def,.lane.book{--c:var(--def)} .lane.bust{--c:var(--bomb)}
+.lane.el-fire{box-shadow:inset 0 0 0 .17rem var(--fire)} .lane.el-frost{box-shadow:inset 0 0 0 .17rem var(--frost)} .lane.el-bolt{box-shadow:inset 0 0 0 .17rem var(--bolt)}
 .lane.off{opacity:.45;filter:saturate(.3)}
 .lh{display:flex;align-items:center;gap:.4rem;height:1.6rem}
 .lh .ico{font-size:1.05rem;color:var(--c)}
-.lh b{font:700 1.05rem/1 var(--display)}
-.lh small{font-size:.74rem;font-weight:500;opacity:.7}
+.lh b{font:700 1.05rem/1 var(--display);white-space:nowrap}
+.lh .tags{flex:1;min-width:0;display:flex;align-items:center;gap:.2rem;overflow:hidden}
+.tg{flex:none;display:inline-flex;align-items:center;gap:.1rem;height:1.2rem;padding:0 .36rem;border-radius:.6rem;background:var(--ink);color:#fff;
+  font:700 .7rem/1 var(--body);font-style:normal;white-space:nowrap}
+.lh .tg .ico{font-size:.72rem;color:inherit}
+.tg.fire{background:var(--fire)} .tg.frost{background:var(--frost)} .tg.bolt{background:var(--bolt)} .tg.kept{background:var(--def)}
+.tg.star{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 .09rem var(--ink)}
+.tg.prism{background:linear-gradient(90deg,var(--fire),var(--bolt) 55%,var(--frost))}
+.lane.book .lh>.ico{color:var(--ink)}
 .lh .val{margin-left:auto;font:700 1.55rem/1 var(--display);color:var(--c);display:inline-flex;align-items:baseline;gap:.15rem}
 .lh .val small{font:600 .78rem var(--body);color:var(--ink);opacity:.7}
 .lh .val.bump{animation:bump .22s cubic-bezier(.2,1.8,.4,1)}
 @keyframes bump{from{transform:scale(1.5)}}
 .track{display:grid;grid-template-columns:repeat(12,1fr);gap:.24rem;margin-top:.32rem;position:relative}
 .slot{grid-row:1;aspect-ratio:1;border-radius:50%;background:var(--slot);display:grid;place-items:center;font:600 .78rem/1 var(--body);font-style:normal;
-  color:color-mix(in srgb,var(--ink) 62%,transparent);z-index:1}
+  color:color-mix(in srgb,var(--ink) 62%,transparent);z-index:1;position:relative;min-width:0}
+.slot span{position:relative}
 .slot.dead{color:color-mix(in srgb,var(--ink) 30%,transparent)}
 .slot.on{background:transparent;color:#fff;font-weight:700}
 .slot.cur{font:700 1rem/1 var(--display);box-shadow:0 0 0 .14rem var(--card),0 0 0 .3rem var(--c)}
 .slot.boom{background:transparent;color:var(--atk);font-size:1.3rem;box-shadow:inset 0 0 0 .14rem var(--atk)}
 .slot.boom.on{color:#fff}
+/* a diamond: stop exactly here and the gear counts double (or, on a cloak, dodges) */
+.slot.star,.slot.star.on{background:transparent;color:var(--ink);font-weight:700}
+.slot.star::before{content:"";position:absolute;inset:13%;transform:rotate(45deg);border-radius:.16rem;background:var(--paper);box-shadow:0 0 0 .1rem var(--ink)}
 .pill{grid-row:1;border-radius:99rem;background:var(--c);position:relative;min-width:0}
 .pill.in{animation:land .26s .12s cubic-bezier(.2,1.7,.4,1) backwards}
 .pill.maybe{background:repeating-linear-gradient(-55deg,var(--c) 0 .26rem,color-mix(in srgb,var(--c) 55%,#fff) 0 .5rem)}
 .pill.over{background:var(--atk)}
+.pill.blk{background:var(--bomb)}                                                                   /* a bomb that landed in gear */
+.pill.ghost:not(.blk){background:repeating-linear-gradient(90deg,var(--c) 0 .18rem,color-mix(in srgb,var(--c) 55%,#fff) 0 .36rem)}   /* carried over from last turn */
+
 @keyframes land{from{transform:scale(.2);opacity:0}}
 .pw{position:absolute;right:-.28rem;top:-.42rem;min-width:1rem;height:1rem;padding:0 .14rem;border-radius:.5rem;background:var(--paper);color:var(--ink);
   font:700 .6rem/1rem var(--body);font-style:normal;text-align:center;z-index:2;box-shadow:0 0 0 .08rem var(--ink)}
 .pw .ico{font-size:.66rem;vertical-align:-.1em}
 .chip .pw{font-size:.34em;line-height:1.7em;height:1.7em;min-width:1.7em;right:-.5em;top:-.5em;border-radius:1em}
 .chip .pw .ico{font-size:1.1em}
+.pw.el{color:#fff;box-shadow:0 0 0 .08rem var(--paper)} .mk.el{width:1.05rem;height:1.05rem;border-radius:50%;justify-content:center;color:#fff}
+.pw.el.fire,.mk.el.fire{background:var(--fire)} .pw.el.frost,.mk.el.frost{background:var(--frost)} .pw.el.bolt,.mk.el.bolt{background:var(--bolt)}
+.mk.el .ico{font-size:.66rem}
 .mk{font:700 .72rem/1 var(--body);font-style:normal;display:inline-flex;align-items:center;margin-left:.06rem}
 .mk .ico{font-size:.82rem}
-.left{display:flex;align-items:center;flex-wrap:wrap;gap:.18rem .42rem;margin-top:.34rem;min-height:1.2rem;font-size:.74rem;font-weight:500}
+.rule{margin-top:.36rem;font-size:.74rem;font-weight:600;line-height:1.15}
+.left{display:flex;align-items:center;flex-wrap:wrap;gap:.18rem .42rem;margin-top:.2rem;min-height:1.2rem;font-size:.74rem;font-weight:500}
 .left>span:first-child{opacity:.66;margin-right:.05rem}
 .tok{display:inline-flex;align-items:center;gap:.1rem;font-weight:600}
 .tok u{text-decoration:none}
 .chip{width:1.5em;height:1.5em;border-radius:50%;display:inline-grid;place-items:center;background:var(--atk);color:#fff;font:700 .92em/1 var(--display);
   position:relative;flex:none;box-shadow:inset 0 0 0 .13em rgba(255,255,255,.26)}
 .chip.def{background:var(--def)} .chip.bomb{background:var(--bomb)}
+.chip.mana.fire{background:var(--fire)} .chip.mana.frost{background:var(--frost)} .chip.mana.bolt{background:var(--bolt)}
+.chip.mana.any{background:conic-gradient(var(--fire) 0 33.4%,var(--frost) 0 66.7%,var(--bolt) 0)}
 .chip.temp{box-shadow:inset 0 0 0 .13em var(--field)}
 .tok .chip{font-size:.8rem}
 .tok.hot .chip{box-shadow:0 0 0 .14em var(--card),0 0 0 .3em var(--atk);animation:hot .7s ease-in-out infinite alternate}
 @keyframes hot{to{box-shadow:0 0 0 .14em var(--card),0 0 0 .42em var(--atk)}}
+/* the Wizard's spellbook: one row a spell, one pip a slot */
+.spell{display:flex;align-items:center;gap:.4rem;height:1.9rem;padding:0 .3rem 0 .55rem;margin-top:.26rem;border-radius:.75rem;background:color-mix(in srgb,var(--slot) 50%,transparent);transition:opacity .2s}
+.spell b{font:700 .92rem/1 var(--display);white-space:nowrap}
+.spell .fx{display:inline-flex;align-items:center;gap:.34rem;font-size:.78rem;font-weight:600;white-space:nowrap;min-width:0;overflow:hidden}
+.spell .fx .ico{font-size:.8rem;margin-right:.04rem}
+.spell .n{flex:none;font:700 .7rem/1 var(--body);font-style:normal;background:var(--ink);color:var(--paper);border-radius:.5rem;padding:.16rem .34rem}
+.spell.done{opacity:.45}
+.spell.in{animation:cast .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cast{from{transform:scale(1.07);background:#fff}}
+.need{display:inline-flex;gap:.15rem;margin-left:auto;flex:none}
+.pip{width:1.26rem;height:1.26rem;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-style:normal;color:var(--e);background:color-mix(in srgb,var(--e) 16%,#fff);box-shadow:inset 0 0 0 .12rem var(--e)}
+.pip.fire{--e:var(--fire)} .pip.frost{--e:var(--frost)} .pip.bolt{--e:var(--bolt)}
+.pip.on{background:var(--e);color:#fff}
 .stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
 .stamp b{font:700 4.4rem/1 var(--display);color:var(--atk);background:var(--paper);padding:.3rem 1.3rem .5rem;border-radius:1.4rem;transform:rotate(-7deg);
   box-shadow:0 .4rem 0 var(--ink);animation:stamp .4s cubic-bezier(.2,1.8,.4,1) both}
@@ -131,6 +169,10 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .me .bar{flex:1;margin:0;background:color-mix(in srgb,var(--ink) 16%,transparent);--on:var(--ink);height:.9rem;border-radius:.45rem}
 .me .bar i.ghost{left:auto}
 .me b{font:700 1.15rem/1 var(--display)}
+.charms{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.42rem;width:100%;text-align:left}
+.charms:empty{display:none}
+.charm{font:600 .7rem/1 var(--body);padding:.24rem .5rem;border-radius:.7rem;background:var(--ink);color:var(--paper)}
+.charm.spent{opacity:.35}
 .say{margin:.4rem 0 0;min-height:2.2em;font-size:.95rem;font-weight:500;line-height:1.1;display:flex;align-items:center}
 .say b{font-weight:700}
 .say .a{color:var(--atk)} .say .d{color:var(--def)}
@@ -148,10 +190,10 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .fly{position:fixed;left:0;top:0;z-index:20;font-size:1.5rem;pointer-events:none;will-change:transform}
 .pop-n{position:fixed;z-index:21;font:700 2rem/1 var(--display);pointer-events:none;color:var(--atk);text-shadow:0 .12rem 0 var(--paper),0 -.1rem 0 var(--paper),.1rem 0 0 var(--paper),-.1rem 0 0 var(--paper);
   animation:rise .9s ease-out both;transform:translate(-50%,-50%)}
-.pop-n.d{color:var(--def)} .pop-n.k{color:var(--ink)}
+.pop-n.d{color:var(--def)} .pop-n.k{color:var(--ink)} .pop-n.g{color:#178A3F}
 @keyframes rise{from{opacity:0;margin-top:.6rem}15%{opacity:1}to{opacity:0;margin-top:-2.6rem}}
-#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:22;background:var(--ink);color:var(--paper);padding:.5rem 1rem;border-radius:1rem;
-  font-weight:600;font-size:.95rem;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;max-width:92vw}
+#toast{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:22;background:var(--ink);color:var(--paper);padding:.5rem 1rem;border-radius:1rem;
+  font-weight:600;font-size:.95rem;line-height:1.2;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;width:max-content;max-width:min(92vw,24rem)}
 #toast.on{opacity:1}
 
 /* ── sheets ─────────────────────────────────────────────── */
@@ -169,7 +211,20 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .opt b{font:700 1.02rem/1.1 var(--display)}
 .opt small{font-size:.76rem;line-height:1.15;opacity:.78;align-self:start}
 .opt[aria-pressed=true]{box-shadow:inset 0 0 0 .24rem var(--ink);background:var(--field)}
-.opt.wide{grid-column:1/-1;grid-template-columns:1fr;gap:.3rem}
+.opt.wide{grid-column:1/-1;grid-template-columns:1fr;gap:.3rem;min-height:0;width:100%}
+.opt.wide b{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .5rem}
+.opt.wide b em{font:600 .72rem var(--body);font-style:normal;opacity:.7}
+.opt.flat{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:none}   /* shown, not chosen */
+.opt.tile{grid-template-columns:1fr;justify-items:center;text-align:center;min-height:0;padding:.7rem .3rem .6rem;gap:.35rem}
+.opt.tile .chip{grid-row:auto}
+.opts.one{grid-template-columns:1fr} .opts.three{grid-template-columns:repeat(3,1fr)}
+.facts{display:inline-flex;align-items:center;gap:.2rem;font:600 .82rem var(--body);opacity:.8}
+.sums{display:grid;gap:.2rem;font-size:.76rem;font-weight:600;line-height:1.2}
+.sums>span{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .22rem}
+.sums .tg .ico{font-size:.72rem} .tg.any{background:conic-gradient(var(--fire) 0 33.4%,var(--frost) 0 66.7%,var(--bolt) 0)}
+.swap{display:flex;align-items:center;gap:.3rem;font-size:1.25rem;font-weight:700;margin-top:.1rem}
+.link{display:block;margin:.7rem auto 0;padding:.3rem .7rem;font-size:.9rem;font-weight:600;text-decoration:underline}
+.pull{display:flex;justify-content:center;gap:.7rem;font-size:2.5rem;margin:.5rem 0 1rem}
 .opt.wide .track{margin-top:.15rem}
 .opt.wide .slot{background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:.72rem}
 .opt.wide>small{margin-top:-.15rem}
@@ -193,7 +248,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .how .mk{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;justify-content:center;background:var(--field);margin:0}
 .rowx .tok .chip{font-size:1.05rem}
 .stats{display:flex;gap:.5rem;margin:0 0 1rem}
-.stats div{flex:1;background:#fff;border-radius:1rem;padding:.6rem .4rem;text-align:center;font-size:.76rem;font-weight:500}
+.stats div{flex:1;background:#fff;border-radius:1rem;padding:.6rem .2rem;text-align:center;font-size:.72rem;font-weight:500}
 .stats b{display:block;font:700 1.6rem/1 var(--display);margin-bottom:.15rem}
 </style>
 </head>
@@ -202,18 +257,20 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
   <section id="foe"><div class="wrap">
     <div class="top">
       <div class="pips" id="pips"></div>
-      <button class="tool" id="bagBtn" type="button">Bag</button>
+      <button class="tool" id="kitBtn" type="button">Kit</button>
       <button class="tool" id="menuBtn" type="button">Rules</button>
       <claude-comment></claude-comment><claude-share></claude-share>
     </div>
     <div class="art" id="art"></div>
+    <div class="where" id="where"></div>
     <div class="who"><h1 id="foeName"></h1><span id="foeBlk"></span><span class="hpn" id="foeHp"></span></div>
     <div class="bar"><i id="foeBar"></i><i class="ghost" id="foeGhost"></i></div>
     <div class="plan" id="plan"></div>
   </div></section>
   <section id="board"><div class="wrap" id="lanes"></div></section>
   <section id="you"><div class="wrap">
-    <div class="me" id="me"><span>You</span><div class="bar"><i id="meBar"></i><i class="ghost" id="meGhost"></i></div><b id="meHp"></b></div>
+    <div class="me" id="me"><span id="meName">You</span><div class="bar"><i id="meBar"></i><i class="ghost" id="meGhost"></i></div><b id="meHp"></b></div>
+    <button class="charms" id="charms" type="button" aria-label="Your charms"></button>
     <p class="say" id="say"></p>
   </div></section>
   <section id="ctl"><div class="wrap">
@@ -233,28 +290,74 @@ const Engine = (() => {
   const A = (n, x) => Object.assign({ t: 'atk', n }, x || {});
   const B = (n, x) => Object.assign({ t: 'brace', n }, x || {});
   const W = () => ({ t: 'wind' });
-  const H = v => ({ t: 'hex', v });
+  const H = (v, x) => Object.assign({ t: 'hex', v }, x || {});
+  const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const rep = (n, x) => Array.from({ length: n }, () => x);
 
-  /* Gear is a track. track[i] is what the gear is worth with i+1 spaces filled. */
-  const GEAR = {
-    sword:   { slot: 'atk', name: 'Sword',     track: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], note: 'One damage a space.' },
-    dagger:  { slot: 'atk', name: 'Dagger',    track: [2, 4, 6, 8, 9, 10, 11, 12],             note: 'Double for the first four spaces. Short.' },
-    hammer:  { slot: 'atk', name: 'Warhammer', track: [0, 0, 0, 0, 0, 7, 8, 9, 11, 13, 15],    note: 'Nothing until space 6. Hits hardest at the end.' },
-    shield:  { slot: 'def', name: 'Shield',    track: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], note: 'One block a space.' },
-    buckler: { slot: 'def', name: 'Buckler',   track: [2, 4, 6, 8, 9, 10, 11, 12],             note: 'Double for the first four spaces. Short.' },
-    plate:   { slot: 'def', name: 'Plate',     track: [0, 0, 0, 0, 6, 8, 9, 11, 13, 15, 18],   note: 'Nothing until space 5. Then a wall.' },
+  /* An elemental chip turns the gear it lands in to that element for the turn. The next one replaces it. */
+  const ELEMENTS = {
+    fire:  { name: 'Fire',      atk: 'Half again as much damage.',         def: 'Half its block also burns the attacker.' },
+    frost: { name: 'Frost',     atk: 'Half its damage also blocks.',       def: 'Half again as much block.' },
+    bolt:  { name: 'Lightning', atk: '+1 damage for every chip in it.',    def: '+1 block for every chip in it.' },
   };
 
-  /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers. */
-  const ENEMIES = [
-    { key: 'slime',  name: 'Slime',    hp: 12, ramp: 1, pattern: [A(5), A(5), B(3)] },
-    { key: 'bat',    name: 'Bat',      hp: 16, ramp: 1, pattern: [A(4), A(8), A(4)] },
-    { key: 'shroom', name: 'Sporecap', hp: 20, ramp: 1, pattern: [H([1]), A(7), A(8)] },
-    { key: 'golem',  name: 'Golem',    hp: 30, ramp: 2, pattern: [W(), A(15), B(6)] },
-    { key: 'crab',   name: 'Crab',     hp: 34, ramp: 1, pattern: [A(8), B(7), A(11)] },
-    { key: 'wraith', name: 'Wraith',   hp: 40, ramp: 2, pattern: [H([1, 1]), A(10), A(14)] },
-    { key: 'ogre',   name: 'Ogre',     hp: 72, ramp: 2, pattern: [A(9, { limit: -2 }), W(), A(22), B(9, { hex: [2] }), A(13)] },
-  ];
+  /* Gear is a track plus one rule. track[i] is what it is worth with i+1 spaces filled.
+     stars are spaces you can stop on exactly: they double the gear (or, for a 'dodge' star, dodge the attack). */
+  const GEAR = {
+    sword:   { slot: 'atk', name: 'Sword',          track: span(1, 12), text: 'One damage a space. No tricks.' },
+    shiv:    { slot: 'atk', name: 'Shiv',           track: span(1, 9), text: 'One damage a space, and only nine of them.' },
+    dagger:  { slot: 'atk', name: 'Dagger',         track: [2, 4, 6, 8, 9, 10, 11, 12], text: 'Double for the first four spaces.' },
+    hammer:  { slot: 'atk', name: 'Warhammer',      track: [0, 0, 0, 0, 7, 8, 10, 12, 14, 16, 18], text: 'Nothing until space 5. Then it lands.' },
+    rapier:  { slot: 'atk', name: 'Rapier',         track: span(1, 10), stars: [2, 5, 8], text: 'Stop exactly on a diamond to hit twice.' },
+    flail:   { slot: 'atk', name: 'Flail',          track: span(1, 12), bombFill: 1, text: 'Every bomb you draw also fills this by 1.' },
+    whip:    { slot: 'atk', name: 'Chain whip',     track: span(1, 10), carry: 0.5, text: 'Starts each turn with half of last turn\'s fill.' },
+    brand:   { slot: 'atk', name: 'Flamebrand',     track: span(1, 11), innate: 'fire', text: 'Always on fire, unless another element lands on it.' },
+    leech:   { slot: 'atk', name: 'Leech blade',    track: span(1, 10), leech: 5, text: 'Heals you 1 for every 5 damage it deals.' },
+    shield:  { slot: 'def', name: 'Shield',         track: span(1, 12), text: 'One block a space. No tricks.' },
+    cloak:   { slot: 'def', name: 'Cloak',          track: [1, 2, 3, 4, 4, 5, 5, 6], stars: [3, 7], star: 'dodge', text: 'Thin, but stop exactly on a diamond and you dodge the whole attack.' },
+    buckler: { slot: 'def', name: 'Buckler',        track: [2, 4, 6, 8, 9, 10, 11, 12], text: 'Double for the first four spaces.' },
+    plate:   { slot: 'def', name: 'Plate',          track: [0, 0, 0, 6, 8, 10, 12, 14, 16, 18, 20], text: 'Nothing until space 4. Then a wall.' },
+    spiked:  { slot: 'def', name: 'Spiked shield',  track: span(1, 10), spikes: 6, text: 'Block you don\'t need hits back, up to 6.' },
+    tower:   { slot: 'def', name: 'Tower shield',   track: span(1, 12), keep: 0.5, text: 'Half your spare block stays for next turn.' },
+    padded:  { slot: 'def', name: 'Padded coat',    track: span(1, 9), limit: 1, text: 'Your bust row is 1 longer.' },
+    rod:     { slot: 'def', name: 'Lightning rod',  track: span(1, 8), catchBomb: true, text: 'Your first bomb each turn lands here instead.' },
+    glacier: { slot: 'def', name: 'Glacier shield', track: span(2, 11), innate: 'frost', text: 'Always frosted, unless another element lands on it.' },
+  };
+  const STARTERS = ['sword', 'shiv', 'shield', 'cloak'];
+
+  const CHARMS = {
+    flask:     { name: 'Flask',        text: 'Once a fight, the bomb that would bust you goes back in the bag.' },
+    coin:      { name: 'Lucky coin',   text: 'Your first 1 bomb each turn doesn\'t count.' },
+    whetstone: { name: 'Whetstone',    text: 'Your 2 chips count as 3.' },
+    fuse:      { name: 'Fuse cutter',  text: 'Your 3 bombs count as 2.' },
+    hourglass: { name: 'Hourglass',    text: 'On the first turn of a fight your bust row is 2 longer.' },
+    locket:    { name: 'Heart locket', text: '+8 health, now and for the rest of the run.' },
+    spyglass:  { name: 'Spyglass',     text: 'After every bomb, you see the next chip before you draw it.' },
+    alloy:     { name: 'Alloy ring',   text: 'Your gear holds two elements at once.', not: ['wizard'] },
+    prism:     { name: 'Prism',        text: 'Draw fire, frost and lightning in one turn for 8 damage and 8 block.', not: ['wizard'] },
+    riposte:   { name: 'Riposte ring', text: 'When you block a whole attack, hit back for 5.' },
+    pockets:   { name: 'Deep pockets', text: 'Take one more chip after every fight.' },
+    shrapnel:  { name: 'Shrapnel',     text: 'Every bomb of 2 or more also deals 1 damage when you draw it.' },
+  };
+
+  /* The Wizard's gear. Mana of the right element fills a spell's slots, and it casts the moment it is full.
+     A cast spell waits until every other spell has been cast too; then the whole book turns over.
+     Mana with nowhere to go waits as spare until then. */
+  const SPELLS = {
+    firebolt:  { name: 'Firebolt',        need: ['fire', 'fire'], dmg: 4 },
+    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 5 },
+    spark:     { name: 'Spark',           need: ['bolt'], dmg: 2 },
+    fireball:  { name: 'Fireball',        need: rep(4, 'fire'), dmg: 10 },
+    icewall:   { name: 'Ice wall',        need: rep(4, 'frost'), blk: 14 },
+    chain:     { name: 'Chain lightning', need: ['bolt', 'bolt'], perCast: 2 },
+    steam:     { name: 'Steam burst',     need: ['fire', 'frost'], dmg: 3, blk: 3 },
+    frostbite: { name: 'Frostbite',       need: ['frost', 'bolt'], dmg: 2, chill: 4 },
+    dispel:    { name: 'Dispel',          need: ['bolt', 'bolt'], douse: true },
+    siphon:    { name: 'Siphon',          need: ['fire', 'bolt'], dmg: 3, heal: 1 },
+    prismray:  { name: 'Prismatic ray',   need: ['fire', 'frost', 'bolt'], dmg: 7, blk: 4 },
+    meteor:    { name: 'Meteor',          need: rep(6, 'fire'), dmg: 20 },
+    foresight: { name: 'Foresight',       need: ['bolt'], blk: 2, scout: true },
+  };
 
   const POWERS = {
     closer: { name: 'Closer', text: 'Counts double if it is the last chip you draw.' },
@@ -262,51 +365,128 @@ const Engine = (() => {
     scout:  { name: 'Scout',  text: 'Shows you the next chip in the bag.' },
   };
 
-  const START_BAG = [
-    ['bomb', 1], ['bomb', 1], ['bomb', 1], ['bomb', 1], ['bomb', 2], ['bomb', 2], ['bomb', 3],
-    ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 1], ['atk', 2], ['atk', 2],
-    ['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 1], ['def', 2], ['def', 2],
-  ];
+  const Q = [1, 1, 1, 1, 2, 2, 3].map(v => ['bomb', v]);
+  const CLASSES = {
+    knight: {
+      name: 'Knight', hp: 40, limit: 7, refill: true, bust: 'stun', take: 2, offer: 4, gear: { atk: 'sword', def: 'shield' },
+      bag: Q.concat(rep(6, ['atk', 1]), rep(2, ['atk', 2]), rep(6, ['def', 1]), rep(2, ['def', 2])),
+      blurb: 'Two long tracks and a big bag that refills every turn. Take two chips after every fight. A bust wastes the whole turn.',
+    },
+    rogue: {
+      name: 'Rogue', hp: 36, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 1, gear: { atk: 'shiv', def: 'cloak' },
+      bag: [1, 1, 1, 2, 2, 3].map(v => ['bomb', v]).concat(rep(5, ['atk', 1]), [['atk', 2], ['atk', 2, 'closer']], rep(4, ['def', 1]), [['def', 2], ['def', 1, 'scout']]),
+      blurb: 'A small bag that does not refill: what you draw stays out until it runs dry. Take two chips and sell one after every fight. Every bomb in your bust row adds 1 to your damage.',
+    },
+    wizard: {
+      name: 'Wizard', hp: 30, limit: 7, refill: true, bust: 'backlash', backlash: 6, take: 2, offer: 4, spells: ['firebolt', 'ward', 'spark'],
+      bag: Q.concat(rep(5, ['mana', 1, 'fire']), [['mana', 2, 'fire']], rep(5, ['mana', 1, 'frost']), [['mana', 2, 'frost']], rep(3, ['mana', 1, 'bolt'])),
+      blurb: 'Spells in place of gear. Mana fills a spell\'s slots and it casts the moment it is full. A bust burns you for 6, but the spells you cast still count.',
+    },
+  };
 
-  /* What the shop offers after a fight: [value, power, weight]. Tier rises every two fights. */
+  /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers. */
+  const ENEMIES = {
+    slime:    { name: 'Slime',    hp: 12, ramp: 1, pattern: [A(5), A(5), B(3)] },
+    bat:      { name: 'Bat',      hp: 16, ramp: 1, pattern: [A(4), A(8), A(4)] },
+    shroom:   { name: 'Sporecap', hp: 20, ramp: 1, pattern: [H([1]), A(7), A(8)] },
+    golem:    { name: 'Golem',    hp: 34, ramp: 2, pattern: [W(), A(15), B(6)] },
+    crab:     { name: 'Crab',     hp: 34, ramp: 1, pattern: [A(8), B(7), A(11)] },
+    wraith:   { name: 'Wraith',   hp: 38, ramp: 2, pattern: [H([1, 1]), A(10), A(14)] },
+    imp:      { name: 'Imp',      hp: 30, ramp: 1, pattern: [A(6, { limit: -1 }), A(6, { limit: -1 }), A(13)] },
+    hag:      { name: 'Hag',      hp: 56, ramp: 2, pattern: [H([2]), A(11), A(9, { limit: -2 }), B(8), A(15)] },
+    drake:    { name: 'Drake',    hp: 52, ramp: 2, pattern: [W(), A(20), A(10)] },
+    sentinel: { name: 'Sentinel', hp: 48, ramp: 1, pattern: [B(10), A(13), A(13)] },
+    ogre:     { name: 'Ogre',     hp: 86, ramp: 2, pattern: [A(9, { limit: -2 }), W(), A(22), B(9, { hex: [2] }), A(13)] },
+  };
+  const ACTS = [
+    { name: 'The meadow', pool: ['slime', 'bat', 'shroom'], end: 'golem' },
+    { name: 'The caves',  pool: ['crab', 'wraith', 'imp'],  end: 'hag' },
+    { name: 'The keep',   pool: ['drake', 'sentinel'],      end: 'ogre' },
+  ];
+  /* A run, stop by stop. A fork is a choice between two interludes. */
+  const PATH = [['fight', 0], ['fork', 0], ['fight', 0], ['mini', 0], ['fight', 1], ['fork', 1], ['fight', 1], ['mini', 1], ['fight', 2], ['fork', 2], ['fight', 2], ['camp', 2], ['boss', 2]];
+  const STOPS = ['camp', 'smith', 'peddler', 'gamble'];
+
+  /* What is offered after a fight, by act: [value, extra, weight]. 'el' means a random element. */
   const TIERS = [
-    [[2, null, 5], [3, null, 2], [1, 'scout', 2], [1, 'douse', 2], [2, 'closer', 2]],
-    [[3, null, 5], [4, null, 2], [2, 'scout', 2], [2, 'douse', 2], [2, 'closer', 3]],
-    [[4, null, 5], [3, null, 3], [3, 'douse', 2], [3, 'closer', 3], [3, 'scout', 1]],
+    [[2, null, 5], [3, null, 2], [1, 'scout', 2], [1, 'douse', 2], [2, 'closer', 2], [1, 'el', 4], [2, 'el', 2]],
+    [[3, null, 5], [4, null, 2], [2, 'scout', 2], [2, 'douse', 2], [2, 'closer', 3], [2, 'el', 4], [3, 'el', 2]],
+    [[4, null, 5], [3, null, 2], [3, 'scout', 1], [3, 'douse', 2], [3, 'closer', 3], [3, 'el', 4], [4, 'el', 1]],
   ];
+  const MANA = [[[1, 3], [2, 4]], [[2, 5], [3, 2]], [[2, 5], [3, 2]]];
+  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, maxTrack: 14 };
 
-  /* What happens after each fight, in order. The last fight ends the run. */
-  const AFTER = [['chips'], ['chips', 'weapon'], ['chips'], ['chips', 'armor'], ['chips'], ['chips', 'camp']];
+  /* ── helpers ── */
+  const cls = S => CLASSES[S.cls];
+  const has = (S, key) => S.charms.includes(key);
+  const gdef = (S, k) => GEAR[S.gear[k].key];
+  const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+  const copy = c => { const o = { id: c.id, k: c.k, v: c.v }; if (c.p) o.p = c.p; if (c.e) o.e = c.e; if (c.temp) o.temp = true; return o; };
+  function shuffle(list, rng) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function weighted(list, rng) {
+    const w = x => x[x.length - 1]; let t = 0; for (const x of list) t += w(x);
+    let r = rng() * t; for (const x of list) { r -= w(x); if (r < 0) return x; }
+    return list[list.length - 1];
+  }
+  const mk = (S, k, v, extra) => { const c = { id: S.nextId++, k, v }; if (extra) { if (ELEMENTS[extra] || extra === 'any') c.e = extra; else c.p = extra; } return c; };
+  const gearInst = key => ({ key, track: GEAR[key].track.slice(), stars: (GEAR[key].stars || []).slice() });
+  const spellInst = key => ({ key, need: SPELLS[key].need.slice(), pow: 1 });
+  const freshBook = S => S.spells.map(sp => ({ got: sp.need.map(() => false), done: false }));
+  const emptyLanes = () => ({ atk: [], def: [], bomb: [], mana: [] });
+  const SPARE = ['fire', 'frost', 'bolt', 'any'], noSpare = () => ({ fire: 0, frost: 0, bolt: 0, any: 0 });
+  const foe = S => ENEMIES[S.en.key];
+  const charmsFor = S => Object.keys(CHARMS).filter(k => !has(S, k) && !(CHARMS[k].not || []).includes(S.cls));
 
-  const CFG = { hp: 40, limit: 7, take: 2, offer: 4, healAfter: 0, campHeal: 12 };
+  /* What a spell does, as numbers: used by the page to describe it and by cast() to do it. */
+  function spellOut(sp, casts) {
+    const d = SPELLS[sp.key], up = n => Math.ceil(n * sp.pow);
+    return { dmg: (d.dmg ? up(d.dmg) : 0) + (d.perCast ? up(d.perCast) * (casts || 1) : 0), each: d.perCast ? up(d.perCast) : 0, blk: d.blk ? up(d.blk) : 0, chill: d.chill ? up(d.chill) : 0, heal: d.heal || 0, douse: !!d.douse, scout: !!d.scout };
+  }
 
-  const mk = (S, k, v, p) => { const c = { id: S.nextId++, k, v }; if (p) c.p = p; return c; };
-  const cap = (S, k) => GEAR[S.gear[k]].track.length;
+  /* What one full turn of the book costs in mana, and what the bag holds. `extra` adds a spell not yet learned. */
+  function bookMath(S, extra) {
+    const need = { fire: 0, frost: 0, bolt: 0 }, have = { fire: 0, frost: 0, bolt: 0, any: 0 };
+    for (const sp of S.spells.concat(extra ? [spellInst(extra)] : [])) for (const e of sp.need) need[e]++;
+    for (const c of S.chips) if (c.k === 'mana') have[c.e] += c.v;
+    return { need, have };
+  }
+  /* Spells the Wizard could learn now: not known yet, and the bag could still pay for a whole turn of the book. */
+  function learnable(S) {
+    if (S.spells.length >= CFG.book) return [];
+    return Object.keys(SPELLS).filter(k => !S.spells.some(s => s.key === k)).filter(k => { const m = bookMath(S, k); return ['fire', 'frost', 'bolt'].every(e => m.need[e] <= m.have[e] + m.have.any); });
+  }
 
-  function newRun(rules) {
-    const S = {
-      v: 1, rules: Object.assign({ refill: true, bust: 'stun' }, rules || {}),
-      hp: CFG.hp, maxHp: CFG.hp, limit: CFG.limit, gear: { atk: 'sword', def: 'shield' },
-      chips: [], nextId: 1, fight: 0, screen: 'fight', queue: [], offer: null,
-      tally: { turns: 0, draws: 0, busts: 0 },
-    };
-    for (const [k, v] of (CFG.start || START_BAG)) S.chips.push(mk(S, k, v));
+  /* ── a run ── */
+  function newRun(clsKey, rng) {
+    const c = CLASSES[clsKey];
+    const S = { v: 2, cls: clsKey, hp: c.hp, maxHp: c.hp, chips: [], nextId: 1, charms: [], gear: null, spells: null,
+      path: [], at: 0, screen: 'fight', queue: [], offer: null, tally: { turns: 0, draws: 0, busts: 0 } };
+    for (const [k, v, extra] of c.bag) S.chips.push(mk(S, k, v, extra));
+    if (c.gear) S.gear = { atk: gearInst(c.gear.atk), def: gearInst(c.gear.def) };
+    if (c.spells) S.spells = c.spells.map(spellInst);
+    const pools = ACTS.map(a => shuffle(a.pool, rng));
+    for (const [t, act] of PATH) { const node = { t, act }; if (t === 'fight') node.foe = pools[act].shift(); else if (t === 'mini' || t === 'boss') node.foe = ACTS[act].end; S.path.push(node); }
+    startFight(S, rng);
     return S;
   }
 
-  function startFight(S) {
-    const e = ENEMIES[S.fight];
-    S.en = { key: e.key, hp: e.hp, maxHp: e.hp, block: 0, step: 0 };
-    S.bag = S.chips.map(c => Object.assign({}, c));
-    S.discard = [];
-    S.turn = 0; S.peek = null; S.blk = 0; S.offer = null;
+  const isFight = node => node.t === 'fight' || node.t === 'mini' || node.t === 'boss';
+  /* The enemy on this stop, or the next one coming. */
+  function nextFoe(S) { for (let i = S.at; i < S.path.length; i++) if (isFight(S.path[i])) return S.path[i].foe; return S.path[S.path.length - 1].foe; }
+  function baseLimit(S) { let L = cls(S).limit; if (S.gear) for (const k of ['atk', 'def']) L += gdef(S, k).limit || 0; return L; }
+
+  function startFight(S, rng) {
+    const key = S.path[S.at].foe, e = ENEMIES[key];
+    S.en = { key, hp: e.hp, maxHp: e.hp, block: 0, step: 0, chill: 0 };
+    S.bag = S.chips.map(copy); S.discard = [];
+    S.turn = 0; S.peek = null; S.keepBlk = 0; S.carry = 0; S.used = {}; S.offer = null;
     S.screen = 'fight';
-    startTurn(S);
+    startTurn(S, rng);
   }
 
   /* The enemy's plan for this turn (ahead = 0) or a later one. */
   function intent(S, ahead) {
-    const e = ENEMIES[S.fight], i = S.en.step + (ahead || 0);
+    const e = foe(S), i = S.en.step + (ahead || 0);
     const it = Object.assign({}, e.pattern[i % e.pattern.length]);
     const loops = Math.floor(i / e.pattern.length);
     if (it.t === 'atk') it.n += loops * e.ramp;
@@ -314,49 +494,137 @@ const Engine = (() => {
     return it;
   }
 
-  function startTurn(S) {
-    S.turn++; S.tally.turns++;
-    S.lanes = { atk: [], def: [], bomb: [] };
-    S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0;
-    const it = intent(S);
-    S.en.block = it.t === 'brace' ? it.n : 0;
-    S.turnLimit = Math.max(1, S.limit + (it.limit || 0));
-    if (S.rules.refill) { S.bag = S.bag.concat(S.discard); S.discard = []; S.peek = null; }
+  function addGhost(S, k, n, look) {   // spaces filled by something other than a chip from the bag
+    const a = S.fill[k], b = Math.min(S.gear[k].track.length, a + n);
+    if (b > a) { S.lanes[k].push({ id: 'g' + S.nextId++, ghost: true, k: look || k, v: n, a, b }); S.fill[k] = b; }
   }
 
-  const canDraw = S => S.screen === 'fight' && !S.busted && (S.bag.length > 0 || S.discard.length > 0);
+  function startTurn(S, rng) {
+    S.turn++; S.tally.turns++;
+    S.lanes = emptyLanes(); S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.dodge = false; S.done = false;
+    S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.en.chill = 0;
+    const it = intent(S);
+    S.en.block = it.t === 'brace' ? it.n : 0;
+    S.limit = baseLimit(S);
+    S.turnLimit = Math.max(2, S.limit + (it.limit || 0) + (S.turn === 1 && has(S, 'hourglass') ? 2 : 0));
+    if (cls(S).refill) { S.bag = S.bag.concat(S.discard); S.discard = []; S.peek = null; }
+    if (S.gear) {
+      for (const k of ['atk', 'def']) if (gdef(S, k).innate) S.el[k] = [gdef(S, k).innate];
+      if (S.carry) addGhost(S, 'atk', S.carry);
+    }
+    S.carry = 0;
+    if (S.spells) { S.book = freshBook(S); S.count = S.spells.map(() => 0); S.spare = noSpare(); }
+  }
 
-  function refillFromDiscard(S) { S.bag = S.discard; S.discard = []; }
+  const canDraw = S => S.screen === 'fight' && !S.busted && !S.done && S.en.hp > 0 && (S.bag.length > 0 || S.discard.length > 0);
 
-  /* Pull one chip. Colour picks the lane, the number is how far it fills. */
+  function strike(S, dmg) {
+    const absorbed = Math.min(S.en.block, dmg), dealt = Math.min(S.en.hp, dmg - absorbed);
+    S.en.block -= absorbed; S.en.hp -= dealt;
+    return { absorbed, dealt };
+  }
+  function douse(S) {
+    if (!S.lanes.bomb.length) return null;
+    const b = S.lanes.bomb.pop(); S.bust -= b.b - b.a; S.discard.push(b);
+    return b;
+  }
+  function scout(S, rng, ev) {
+    if (!S.bag.length && S.discard.length) { S.bag = S.discard; S.discard = []; ev.reshuffled = true; }
+    if (!S.bag.length) return null;
+    const n = pick(S.bag, rng); S.peek = n.id;
+    return n;
+  }
+  function see(S, e) { if (!S.seen.includes(e)) S.seen.push(e); }
+  function attune(S, k, e) {
+    const el = S.el[k].filter(x => x !== e); el.push(e);
+    S.el[k] = el.slice(has(S, 'alloy') ? -2 : -1);
+    see(S, e);
+  }
+
+  /* Pull one chip. */
   function draw(S, rng) {
     if (!canDraw(S)) return null;
-    const ev = { chip: null, lane: null, from: 0, to: 0, wasted: 0, doused: null, peek: null, reshuffled: false, bust: false };
-    if (!S.bag.length) { refillFromDiscard(S); ev.reshuffled = true; }
+    const ev = { chip: null, lane: null, from: 0, to: 0, wasted: 0, doused: null, peek: null, reshuffled: false, bust: false,
+      coin: false, caught: false, flask: false, el: null, casts: [], filled: [], spared: 0, poured: 0, turned: false, ping: 0, killed: false };
+    if (!S.bag.length) { S.bag = S.discard; S.discard = []; ev.reshuffled = true; }
     let i = -1;
     if (S.peek != null) { i = S.bag.findIndex(c => c.id === S.peek); S.peek = null; }
     if (i < 0) i = Math.floor(rng() * S.bag.length);
     const c = S.bag.splice(i, 1)[0];
-    ev.chip = c; ev.lane = c.k; S.tally.draws++;
-    if (c.k === 'bomb') {
-      ev.from = S.bust; S.bust += c.v; ev.to = S.bust;
-      c.a = ev.from; c.b = ev.to; S.lanes.bomb.push(c);
-      if (S.bust > S.turnLimit) { S.busted = true; ev.bust = true; S.tally.busts++; }
-    } else {
-      ev.from = S.fill[c.k];
-      ev.to = Math.min(cap(S, c.k), ev.from + c.v);
-      ev.wasted = ev.from + c.v - ev.to;
-      S.fill[c.k] = ev.to; c.a = ev.from; c.b = ev.to; S.lanes[c.k].push(c);
-      if (c.p === 'douse' && S.lanes.bomb.length) {
-        const b = S.lanes.bomb.pop(); S.bust -= b.v; S.discard.push(b); ev.doused = b;
-      }
-      if (c.p === 'scout') {
-        if (!S.bag.length && S.discard.length) { refillFromDiscard(S); ev.reshuffled = true; }
-        if (S.bag.length) { const n = S.bag[Math.floor(rng() * S.bag.length)]; S.peek = n.id; ev.peek = n; }
-      }
-    }
+    ev.chip = c; S.tally.draws++;
+    if (c.k === 'bomb') drawBomb(S, c, ev, rng);
+    else if (c.k === 'mana') drawMana(S, c, ev, rng);
+    else drawGear(S, c, ev, rng);
     S.last = c.id;
+    ev.killed = S.en.hp <= 0;
     return ev;
+  }
+
+  function drawBomb(S, c, ev, rng) {
+    const v = c.v >= 3 && has(S, 'fuse') ? 2 : c.v;
+    if (c.v === 1 && has(S, 'coin') && !S.coin) { S.coin = true; ev.coin = true; S.discard.push(c); }
+    else if (S.gear && gdef(S, 'def').catchBomb && !S.caught) {
+      S.caught = true; ev.caught = true; ev.lane = 'def';
+      ev.from = S.fill.def; ev.to = Math.min(S.gear.def.track.length, ev.from + 1);
+      S.fill.def = ev.to; c.a = ev.from; c.b = ev.to; S.lanes.def.push(c);
+    } else {
+      ev.lane = 'bomb'; ev.from = S.bust; S.bust += v; ev.to = S.bust;
+      c.a = ev.from; c.b = ev.to; S.lanes.bomb.push(c);
+      if (S.bust > S.turnLimit) {
+        if (has(S, 'flask') && !S.used.flask) { S.used.flask = true; ev.flask = true; S.lanes.bomb.pop(); S.bust -= v; ev.to = S.bust; S.bag.push(c); }
+        else { S.busted = true; ev.bust = true; S.tally.busts++; }
+      } else if (S.gear && gdef(S, 'atk').bombFill) addGhost(S, 'atk', gdef(S, 'atk').bombFill, 'bomb');
+    }
+    if (c.v >= 2 && has(S, 'shrapnel') && !ev.flask) ev.ping = strike(S, 1).dealt;
+    if (has(S, 'spyglass') && !ev.bust && S.peek == null && S.bag.length) { const n = pick(S.bag, rng); S.peek = n.id; ev.peek = n; }
+  }
+
+  function drawGear(S, c, ev, rng) {
+    const k = c.k, v = c.v === 2 && has(S, 'whetstone') ? 3 : c.v;
+    ev.lane = k; ev.from = S.fill[k]; ev.to = Math.min(S.gear[k].track.length, ev.from + v); ev.wasted = ev.from + v - ev.to;
+    S.fill[k] = ev.to; c.a = ev.from; c.b = ev.to; S.lanes[k].push(c);
+    if (c.e) { attune(S, k, c.e); ev.el = c.e; }
+    if (c.p === 'douse') ev.doused = douse(S);
+    if (c.p === 'scout') ev.peek = scout(S, rng, ev);
+  }
+
+  /* One point of mana goes to the spell that is closest to finished and still has a slot for it. False if there is none. */
+  function place(S, e, ev, rng) {
+    let best = -1, open = 99, slot = -1;
+    S.spells.forEach((sp, i) => {
+      const bk = S.book[i]; if (bk.done) return;
+      const j = sp.need.findIndex((x, n) => !bk.got[n] && (e === 'any' || x === e)); if (j < 0) return;
+      const o = bk.got.filter(g => !g).length; if (o < open) { best = i; open = o; slot = j; }
+    });
+    if (best < 0) return false;
+    S.book[best].got[slot] = true; ev.filled.push([best, slot]);
+    if (S.book[best].got.every(Boolean)) cast(S, best, ev, rng);
+    if (S.book.every(b => b.done)) { S.book = freshBook(S); ev.turned = true; }   // every spell cast: the book turns over
+    return true;
+  }
+
+  /* Mana with no open slot is kept as spare. It pours in when the book turns over, and is lost when the turn ends. */
+  function drawMana(S, c, ev, rng) {
+    const n = c.v === 2 && has(S, 'whetstone') ? 3 : c.v;
+    ev.lane = 'spell'; S.lanes.mana.push(c);
+    if (c.e !== 'any') { see(S, c.e); ev.el = c.e; }
+    for (let i = 0; i < n && S.en.hp > 0; i++) if (!place(S, c.e, ev, rng)) { S.spare[c.e]++; ev.spared++; }
+    for (let moved = ev.turned; moved && S.en.hp > 0;) {
+      moved = false;
+      for (const e of SPARE) while (S.spare[e] > 0 && S.en.hp > 0 && place(S, e, ev, rng)) { S.spare[e]--; ev.poured++; moved = true; }
+    }
+  }
+
+  function cast(S, i, ev, rng) {
+    const sp = S.spells[i]; S.book[i].done = true; S.casts++; S.count[i]++;
+    const o = spellOut(sp, S.casts), out = { i, key: sp.key, dmg: 0, absorbed: 0, blk: o.blk, heal: 0, doused: null, peek: null };
+    S.blk += o.blk;
+    if (o.chill) S.en.chill += o.chill;
+    if (o.heal) { out.heal = Math.min(S.maxHp - S.hp, o.heal); S.hp += out.heal; }
+    if (o.douse) out.doused = douse(S);
+    if (o.scout) out.peek = scout(S, rng, ev);
+    if (o.dmg) { const r = strike(S, o.dmg); out.dmg = r.dealt; out.absorbed = r.absorbed; }
+    ev.casts.push(out);
   }
 
   function lastChip(S) {
@@ -365,108 +633,263 @@ const Engine = (() => {
     return null;
   }
 
-  /* What the gear is worth if you stopped right now (a Closer drawn last counts twice). */
+  /* What one piece of gear is worth at a given fill, and why. */
+  function gearOut(S, k, fill) {
+    const inst = S.gear[k], g = GEAR[inst.key], notes = [];
+    let v = fill ? inst.track[fill - 1] : 0;
+    const star = fill > 0 && inst.stars.includes(fill - 1);
+    if (star) notes.push({ t: g.star === 'dodge' ? 'dodge' : 'star' });
+    if (star && g.star !== 'dodge') v *= 2;
+    if (fill > 0) {
+      const edge = k === 'atk' ? cls(S).edge || 0 : 0;   // the Rogue's knack: bombs in the bust row sharpen the weapon
+      if (edge && S.lanes.bomb.length) { const n = edge * S.lanes.bomb.length; v += n; notes.push({ t: 'edge', n }); }
+      const chips = S.lanes[k].filter(c => !c.ghost).length;
+      if (S.el[k].includes('bolt') && chips) { v += chips; notes.push({ t: 'bolt', n: chips }); }
+      const home = k === 'atk' ? 'fire' : 'frost';
+      if (S.el[k].includes(home)) { const was = v; v = Math.ceil(v * 1.5); notes.push({ t: home, n: v - was }); }
+    }
+    return { v, notes, dodge: star && g.star === 'dodge' };
+  }
+
+  /* What your gear is worth if you stopped right now (a Closer drawn last counts twice). */
   function payoff(S) {
-    const f = { atk: S.fill.atk, def: S.fill.def };
-    const last = lastChip(S); let closer = null;
-    if (last && last.p === 'closer') { const to = Math.min(cap(S, last.k), f[last.k] + last.v); closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
-    const val = k => (f[k] ? GEAR[S.gear[k]].track[f[k] - 1] : 0);
-    return { fill: f, dmg: val('atk'), blk: val('def'), closer };
+    if (S.spells) return { fill: S.fill, dmg: 0, blk: S.blk, dodge: false, own: { atk: 0, def: 0 }, notes: { atk: [], def: [] }, closer: null, prism: false };
+    const f = { atk: S.fill.atk, def: S.fill.def }, last = lastChip(S); let closer = null;
+    if (last && last.p === 'closer' && last.k !== 'bomb') { const to = Math.min(S.gear[last.k].track.length, f[last.k] + last.v); closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
+    const a = gearOut(S, 'atk', f.atk), d = gearOut(S, 'def', f.def);
+    let dmg = a.v, blk = d.v + (S.keepBlk || 0);
+    if (S.el.def.includes('fire') && d.v) { const n = Math.floor(d.v / 2); dmg += n; d.notes.push({ t: 'burn', n }); }      // fire on armour: half its block also burns
+    if (S.el.atk.includes('frost') && a.v) { const n = Math.floor(a.v / 2); blk += n; a.notes.push({ t: 'guard', n }); }   // frost on a weapon: half its damage also blocks
+    if (S.keepBlk) d.notes.push({ t: 'kept', n: S.keepBlk });
+    const prism = has(S, 'prism') && S.seen.length >= 3;
+    if (prism) { dmg += 8; blk += 8; }
+    return { fill: f, dmg, blk, dodge: d.dodge, own: { atk: a.v, def: d.v }, notes: { atk: a.notes, def: d.notes }, closer, prism };
   }
 
   /* Stopping now: what lands and what gets through. */
   function forecast(S) {
     const p = payoff(S), it = intent(S);
-    const dealt = Math.max(0, Math.min(S.en.hp, p.dmg - S.en.block));
-    const kills = dealt >= S.en.hp;
-    const incoming = it.t === 'atk' ? it.n : 0;
-    return { dmg: p.dmg, blk: p.blk, dealt, kills, incoming, taken: kills ? 0 : Math.max(0, incoming - p.blk) };
+    const incoming = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0)) : 0;
+    let dmg = p.dmg, spikes = 0;
+    if (S.gear && gdef(S, 'def').spikes) { spikes = Math.min(gdef(S, 'def').spikes, Math.max(0, p.blk - incoming)); dmg += spikes; }
+    const dealt = Math.max(0, Math.min(S.en.hp, dmg - S.en.block)), kills = dealt >= S.en.hp && S.en.hp > 0;
+    return { dmg, blk: p.blk, spikes, dealt, kills, incoming, dodge: p.dodge, taken: kills || p.dodge ? 0 : Math.max(0, incoming - p.blk) };
   }
 
-  /* Your gear goes off. After a bust it does nothing, unless the rule lets you keep one. */
-  function resolve(S, keep) {
-    const p = payoff(S);
-    let dmg = p.dmg, blk = p.blk;
-    if (S.busted) {
-      if (S.rules.bust === 'keep' && keep) { if (keep === 'atk') blk = 0; else dmg = 0; } else { dmg = 0; blk = 0; }
-    } else if (p.closer) { S.fill = p.fill; const c = lastChip(S); c.b = p.closer.to; }
-    const absorbed = Math.min(S.en.block, dmg), dealt = Math.min(S.en.hp, dmg - absorbed);
-    S.en.hp -= dealt; S.en.block -= absorbed; S.blk = blk;
-    S.last = null;   // the Closer bonus is now part of the fill; don't count it again
-    return { dmg, blk, absorbed, dealt, dead: S.en.hp <= 0, closer: S.busted ? null : p.closer };
-  }
-
-  function enemyAct(S) {
-    const it = intent(S), r = { t: it.t, n: it.n || 0, blocked: 0, taken: 0, hex: [], dead: false };
-    if (it.t === 'atk') { r.blocked = Math.min(S.blk, it.n); r.taken = it.n - r.blocked; S.hp -= r.taken; }
-    const hx = it.t === 'hex' ? it.v : it.hex;
-    if (hx) for (const v of hx) { const c = { id: S.nextId++, k: 'bomb', v, temp: true }; S.bag.push(c); r.hex.push(c); }
-    if (S.hp <= 0) { S.hp = 0; r.dead = true; S.screen = 'lost'; }
+  /* Your turn ends. Gear goes off (spells already have). A bust stuns you, or burns a Wizard. */
+  function resolve(S) {
+    const r = { dmg: 0, blk: 0, absorbed: 0, dealt: 0, heal: 0, backlash: 0, spikes: 0, dodge: false, closer: null, dead: false, lost: false };
+    if (S.spells) {
+      if (S.busted) { r.backlash = cls(S).backlash; S.hp -= r.backlash; if (S.hp <= 0) { S.hp = 0; r.lost = true; S.screen = 'lost'; } }
+      r.blk = S.blk;
+    } else if (S.busted) { S.blk = 0; S.dodge = false; S.keepBlk = 0; }
+    else {
+      const f = forecast(S), p = payoff(S);
+      if (p.closer) { S.fill = p.fill; lastChip(S).b = p.closer.to; r.closer = p.closer; }
+      r.dmg = f.dmg; r.blk = p.blk; r.dodge = p.dodge; r.spikes = f.spikes;
+      const hit = strike(S, r.dmg); r.absorbed = hit.absorbed; r.dealt = hit.dealt;
+      const g = gdef(S, 'atk');
+      if (g.leech && r.dealt) { r.heal = Math.min(S.maxHp - S.hp, Math.floor(r.dealt / g.leech)); S.hp += r.heal; }
+      if (g.carry) S.carry = Math.floor(S.fill.atk * g.carry);
+      S.blk = r.blk; S.dodge = r.dodge; S.keepBlk = 0;
+    }
+    S.last = null; S.done = true;
+    r.dead = S.en.hp <= 0;
     return r;
   }
 
-  function endTurn(S) {
-    for (const k of ['atk', 'def', 'bomb']) for (const c of S.lanes[k]) S.discard.push(c);
+  function enemyAct(S) {
+    const it = intent(S), r = { t: it.t, n: 0, blocked: 0, taken: 0, hex: [], dodged: false, riposte: 0, killed: false, dead: false };
+    let spare = S.blk;
+    if (it.t === 'atk') {
+      r.n = Math.max(0, it.n - (S.en.chill || 0));
+      if (S.dodge) { r.dodged = true; r.blocked = r.n; }
+      else { r.blocked = Math.min(S.blk, r.n); r.taken = r.n - r.blocked; S.hp -= r.taken; spare = S.blk - r.blocked; }
+      if (!r.taken && r.n > 0 && has(S, 'riposte')) r.riposte = strike(S, 5).dealt;
+    }
+    const keep = S.gear && !S.busted ? gdef(S, 'def').keep : 0;
+    S.keepBlk = keep ? Math.floor(spare * keep) : 0;
+    const hx = it.t === 'hex' ? it.v : it.hex;
+    if (hx) for (const v of hx) { const c = { id: S.nextId++, k: 'bomb', v, temp: true }; S.bag.push(c); r.hex.push(c); }
+    if (S.hp <= 0) { S.hp = 0; r.dead = true; S.screen = 'lost'; }
+    else if (S.en.hp <= 0) r.killed = true;
+    return r;
+  }
+
+  function endTurn(S, rng) {
+    for (const k of ['atk', 'def', 'bomb', 'mana']) for (const c of S.lanes[k]) if (!c.ghost) S.discard.push(c);
     S.en.step++;
-    startTurn(S);
+    startTurn(S, rng);
   }
 
+  /* ── between fights ── */
   function winFight(S, rng) {
-    S.hp = Math.min(S.maxHp, S.hp + CFG.healAfter);
-    S.lanes = { atk: [], def: [], bomb: [] }; S.bag = []; S.discard = []; S.peek = null;
-    S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.turnLimit = S.limit;
-    S.fight++;
-    if (S.fight >= ENEMIES.length) { S.screen = 'won'; return; }
-    S.queue = AFTER[S.fight - 1].slice();
+    const node = S.path[S.at];
+    S.lanes = emptyLanes(); S.bag = []; S.discard = []; S.peek = null;
+    S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.keepBlk = 0; S.done = false;
+    S.el = { atk: [], def: [] }; S.limit = baseLimit(S); S.turnLimit = S.limit;
+    if (S.spells) { S.book = freshBook(S); S.count = S.spells.map(() => 0); S.spare = noSpare(); }
+    if (node.t === 'boss') { S.screen = 'won'; S.offer = null; return; }
+    if (node.t === 'mini') { S.hp = Math.min(S.maxHp, S.hp + CFG.miniHeal); S.queue = ['chest', 'chips']; } else S.queue = ['chips'];
     nextStop(S, rng);
-  }
-
-  function weighted(list, rng) {
-    let t = 0; for (const x of list) t += x[2];
-    let r = rng() * t; for (const x of list) { r -= x[2]; if (r < 0) return x; }
-    return list[list.length - 1];
   }
 
   function nextStop(S, rng) {
+    S.offer = null;
     const step = S.queue.shift();
-    if (!step) return startFight(S);
-    if (step === 'chips') {
-      const tier = TIERS[Math.min(TIERS.length - 1, Math.floor((S.fight - 1) / 2))];
-      const opts = [], seen = new Set();
-      const kinds = ['atk', 'def'];
-      if (rng() < 0.5) kinds.reverse();
-      while (opts.length < CFG.offer) {
-        const k = opts.length < 2 || CFG.offer % 2 === 0 ? kinds[opts.length % 2] : (rng() < 0.5 ? 'atk' : 'def');
-        const [v, p] = weighted(tier, rng), key = k + v + ':' + p;
-        if (seen.has(key)) continue;
-        seen.add(key); const c = { k, v }; if (p) c.p = p; opts.push(c);
-      }
-      S.offer = { type: 'chips', opts, take: CFG.take };
-    } else if (step === 'weapon' || step === 'armor') {
-      const slot = step === 'weapon' ? 'atk' : 'def';
-      S.offer = { type: 'gear', slot, opts: Object.keys(GEAR).filter(g => GEAR[g].slot === slot && g !== S.gear[slot]) };
-    } else if (step === 'camp') {
-      const bombs = S.chips.filter(c => c.k === 'bomb').sort((a, b) => b.v - a.v);
-      S.offer = { type: 'camp', heal: Math.min(CFG.campHeal, S.maxHp - S.hp), purge: bombs.length ? bombs[0].v : 0 };
-    }
+    if (!step) return advance(S, rng);
+    if (step === 'chips') offerChips(S, rng); else if (step === 'fence') offerFence(S); else if (step === 'chest') offerChest(S, rng);
+    if (!S.offer) return nextStop(S, rng);
     S.screen = S.offer.type;
   }
 
-  function takeChips(S, picks, rng) {
-    for (const i of picks.slice(0, S.offer.take)) { const o = S.offer.opts[i]; S.chips.push(mk(S, o.k, o.v, o.p)); }
-    nextStop(S, rng);
+  function advance(S, rng) {
+    S.at++; S.offer = null;
+    const node = S.path[S.at];
+    if (isFight(node)) return startFight(S, rng);
+    S.offer = node.t === 'fork' ? { type: 'fork', opts: shuffle(STOPS, rng).slice(0, 2) } : campOffer(S);
+    S.screen = S.offer.type;
   }
-  function takeGear(S, key, rng) { if (key && GEAR[key]) S.gear[GEAR[key].slot] = key; nextStop(S, rng); }
-  function camp(S, choice, rng) {
-    if (choice === 'purge') {
-      const bombs = S.chips.filter(c => c.k === 'bomb').sort((a, b) => b.v - a.v);
-      if (bombs.length) S.chips.splice(S.chips.indexOf(bombs[0]), 1);
-    } else S.hp = Math.min(S.maxHp, S.hp + CFG.campHeal);
+
+  function offerChips(S, rng) {
+    const c = cls(S), act = S.path[S.at].act, opts = [], seen = new Set(); let guard = 0;
+    if (S.spells) {
+      const unknown = learnable(S);
+      if (unknown.length && rng() < CFG.spellOdds) opts.push({ spell: pick(unknown, rng) });
+      const els = shuffle(['fire', 'frost', 'bolt'], rng);
+      while (opts.length < c.offer && guard++ < 60) {
+        const v = weighted(MANA[act], rng)[0], e = rng() < CFG.wildOdds ? 'any' : els[opts.length % 3];
+        if (seen.has(e + v)) continue;
+        seen.add(e + v); opts.push({ k: 'mana', v, e });
+      }
+    } else {
+      const kinds = rng() < 0.5 ? ['atk', 'def'] : ['def', 'atk'];
+      while (opts.length < c.offer && guard++ < 80) {
+        const k = opts.length < 2 || c.offer % 2 === 0 ? kinds[opts.length % 2] : pick(kinds, rng);
+        const t = weighted(TIERS[act], rng), extra = t[1] === 'el' ? pick(['fire', 'frost', 'bolt'], rng) : t[1];
+        if (seen.has(k + t[0] + extra)) continue;
+        seen.add(k + t[0] + extra);
+        const o = { k, v: t[0] }; if (extra) { if (ELEMENTS[extra]) o.e = extra; else o.p = extra; }
+        opts.push(o);
+      }
+    }
+    S.offer = { type: 'chips', opts, take: Math.min(opts.length, c.take + (has(S, 'pockets') ? 1 : 0)) };
+  }
+
+  function takeChips(S, picks, rng) {
+    for (const i of picks.slice(0, S.offer.take)) {
+      const o = S.offer.opts[i]; if (!o) continue;
+      if (o.spell) S.spells.push(spellInst(o.spell)); else S.chips.push(mk(S, o.k, o.v, o.e || o.p));
+    }
+    if (cls(S).fence) S.queue.unshift('fence');
     nextStop(S, rng);
   }
 
-  return { GEAR, ENEMIES, POWERS, TIERS, AFTER, CFG, START_BAG, newRun, startFight, startTurn, intent, canDraw, draw,
-    lastChip, payoff, forecast, resolve, enemyAct, endTurn, winFight, nextStop, takeChips, takeGear, camp };
+  /* The Rogue sells one chip after every fight, so the bag stays small. Bombs can't be sold. */
+  function offerFence(S) {
+    const groups = [];
+    for (const c of S.chips) {
+      if (c.k === 'bomb') continue;
+      const g = groups.find(x => x.k === c.k && x.v === c.v && x.p === c.p && x.e === c.e);
+      if (g) g.n++; else groups.push({ k: c.k, v: c.v, p: c.p, e: c.e, n: 1 });
+    }
+    groups.sort((a, b) => a.v - b.v || (a.k < b.k ? -1 : 1));
+    S.offer = groups.length > 1 ? { type: 'fence', groups } : null;
+  }
+  function fence(S, i, rng) {
+    const g = i == null ? null : S.offer.groups[i];
+    if (g) { const at = S.chips.findIndex(c => c.k === g.k && c.v === g.v && c.p === g.p && c.e === g.e); if (at >= 0) S.chips.splice(at, 1); }
+    nextStop(S, rng);
+  }
+
+  function offerChest(S, rng) {
+    const opts = [];
+    if (S.spells) {
+      for (const key of shuffle(learnable(S), rng).slice(0, 2)) opts.push({ kind: 'spell', key });
+    } else {
+      for (const slot of ['atk', 'def']) {
+        const pool = Object.keys(GEAR).filter(k => GEAR[k].slot === slot && !STARTERS.includes(k) && k !== S.gear[slot].key);
+        opts.push({ kind: 'gear', key: pick(pool, rng) });
+      }
+    }
+    for (const key of shuffle(charmsFor(S), rng).slice(0, 3 - opts.length)) opts.push({ kind: 'charm', key });
+    S.offer = opts.length ? { type: 'chest', opts } : null;
+  }
+  function addCharm(S, key) { S.charms.push(key); if (key === 'locket') { S.maxHp += 8; S.hp += 8; } }
+  function takeChest(S, i, rng) {
+    const o = i == null ? null : S.offer.opts[i];
+    if (o) { if (o.kind === 'gear') S.gear[GEAR[o.key].slot] = gearInst(o.key); else if (o.kind === 'spell') S.spells.push(spellInst(o.key)); else addCharm(S, o.key); }
+    nextStop(S, rng);
+  }
+
+  /* ── interludes ── */
+  function campOffer(S) {
+    const bombs = S.chips.filter(c => c.k === 'bomb').sort((a, b) => b.v - a.v);
+    const low = S.chips.filter(c => c.k !== 'bomb').sort((a, b) => a.v - b.v).slice(0, 2);
+    return { type: 'camp', heal: Math.min(CFG.campHeal, S.maxHp - S.hp), defuse: bombs.length && bombs[0].v > 1 ? bombs[0].v : 0, sharpen: low.map(copy) };
+  }
+  function camp(S, choice, rng) {
+    if (choice === 'defuse') { const b = S.chips.filter(c => c.k === 'bomb').sort((x, y) => y.v - x.v)[0]; if (b && b.v > 1) b.v--; }   // the biggest bomb shrinks by 1
+    else if (choice === 'sharpen') for (const o of S.offer.sharpen) { const c = S.chips.find(x => x.id === o.id); if (c) c.v++; }
+    else S.hp = Math.min(S.maxHp, S.hp + CFG.campHeal);
+    advance(S, rng);
+  }
+
+  function smithOffer(S, rng) {
+    const ops = [];
+    if (S.spells) S.spells.forEach((sp, i) => { if (sp.pow < 2) ops.push({ op: 'empower', i }); if (sp.need.length > 2) ops.push({ op: 'quicken', i }); });
+    else for (const slot of ['atk', 'def']) {
+      const inst = S.gear[slot], n = inst.track.length;
+      if (n + 2 <= CFG.maxTrack) ops.push({ op: 'long', slot });
+      ops.push({ op: 'hone', slot });
+      const free = span(2, n - 1).filter(i => !inst.stars.includes(i) && inst.track[i] > 0);
+      if (free.length) ops.push({ op: 'star', slot, at: pick(free, rng) });
+    }
+    return ops.length ? { type: 'smith', opts: shuffle(ops, rng).slice(0, 2) } : campOffer(S);
+  }
+  /* The gear or spell as it would be after one of the smith's jobs. */
+  function smithed(S, o) {
+    if (o.op === 'empower' || o.op === 'quicken') {
+      const sp = S.spells[o.i];
+      return o.op === 'empower' ? { key: sp.key, need: sp.need.slice(), pow: sp.pow + 0.5 } : { key: sp.key, need: sp.need.slice(0, -1), pow: sp.pow };
+    }
+    const inst = S.gear[o.slot], t = inst.track.slice(), stars = inst.stars.slice(), n = t.length;
+    if (o.op === 'long') { const step = Math.max(1, t[n - 1] - t[n - 2]); t.push(t[n - 1] + step, t[n - 1] + 2 * step); }
+    else if (o.op === 'hone') for (let j = 0; j < n; j++) { if (t[j] > 0) t[j]++; }
+    else stars.push(o.at);
+    return { key: inst.key, track: t, stars };
+  }
+  function smith(S, i, rng) {
+    const o = i == null ? null : S.offer.opts[i];
+    if (o) { if (o.slot) S.gear[o.slot] = smithed(S, o); else S.spells[o.i] = smithed(S, o); }
+    advance(S, rng);
+  }
+
+  function peddlerOffer(S, rng) {
+    const opts = shuffle(charmsFor(S), rng).slice(0, 3);
+    return opts.length ? { type: 'peddler', opts } : campOffer(S);
+  }
+  function peddle(S, i, rng) { if (i != null && S.offer.opts[i]) addCharm(S, S.offer.opts[i]); advance(S, rng); }
+
+  /* The gambler: three chips out of your own bag. No bombs wins a charm. */
+  function gamble(S, go, rng) {
+    if (!go) return advance(S, rng);
+    const chips = shuffle(S.chips, rng).slice(0, 3).map(copy), won = !chips.some(c => c.k === 'bomb');
+    const res = { chips, won, charm: null, heal: 0, lost: 0 };
+    if (won) { const pool = charmsFor(S); if (pool.length) { res.charm = pick(pool, rng); addCharm(S, res.charm); } else { res.heal = Math.min(10, S.maxHp - S.hp); S.hp += res.heal; } }
+    else { res.lost = Math.min(S.offer.stake, S.hp - 1); S.hp -= res.lost; }
+    S.offer.result = res;
+  }
+
+  function fork(S, i, rng) {
+    const t = S.offer.opts[i];
+    S.offer = t === 'smith' ? smithOffer(S, rng) : t === 'peddler' ? peddlerOffer(S, rng) : t === 'gamble' ? { type: 'gamble', stake: CFG.stake, result: null } : campOffer(S);
+    S.screen = S.offer.type;
+  }
+
+  return { ELEMENTS, GEAR, CHARMS, SPELLS, POWERS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
+    newRun, startFight, startTurn, intent, canDraw, draw, lastChip, gearOut, payoff, forecast, resolve, enemyAct, endTurn, winFight,
+    nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, nextFoe, baseLimit, has, isFight, charmsFor };
 })();
 </script>
 <script id="screen">
@@ -477,13 +900,14 @@ const Engine = (() => {
   const E = Engine, $ = id => document.getElementById(id), rnd = Math.random;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 120) : ms));
-  const RUN = 'grabbag.run.v1', PREFS = 'grabbag.prefs.v1';
+  const RUN = 'grabbag.run.v2', PREFS = 'grabbag.prefs.v2';
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is a convenience only */ } },
   };
-  const prefs = { sound: true, refill: true, stun: true };
-  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = false, kept = null, told = '';
+  const prefs = { sound: true };
+  // S is the run. `frozen` holds the numbers on show while a turn plays out; `picking` means no run has been chosen yet.
+  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = '', told = '', frozen = null, picking = false;
   const sel = new Set();
 
   /* ── looks ── */
@@ -495,13 +919,24 @@ const Engine = (() => {
     wait: '<path d="M6 2h12v3.2L13.6 12l4.4 6.8V22H6v-3.2L10.4 12 6 5.2z"/>',
     eye: '<path d="M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 3.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/>',
     drop: '<path d="M12 2C8.5 7 5 10.6 5 14.8a7 7 0 0 0 14 0C19 10.6 15.5 7 12 2z"/>',
+    flame: '<path d="M13 1.5c.6 3.6 6 6.2 6 12.2a7 7 0 0 1-14 0c0-2.6 1.2-4.6 2.6-6 .1 2 .9 3.2 2.1 3.6-.5-3.6.6-7.2 3.3-9.8z"/>',
+    snow: `<polygon points="${star(6, 11, 3.6)}"/>`,
+    bolt: '<path d="M14 1.5L4.5 13.5H11L9.5 22.5 19.5 10H13z"/>',
+    spark: `<polygon points="${star(4, 11, 3.6)}"/>`,
+    diamond: '<path d="M12 2l8 10-8 10-8-10z"/>',
+    heart: '<path d="M12 21C5.5 15.6 2 12.2 2 8.2a5.2 5.2 0 0 1 10-1.9 5.2 5.2 0 0 1 10 1.9c0 4-3.5 7.4-10 12.8z"/>',
+    book: '<path d="M3 4.5C6 3.5 9 3.8 11 5.5v15c-2-1.7-5-2-8-1zM21 4.5c-3-1-6-.7-8 1v15c2-1.7 5-2 8-1z"/>',
   };
   const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+  const EL = { fire: 'flame', frost: 'snow', bolt: 'bolt', any: 'spark' };
+  const elName = e => (e === 'any' ? 'Wild' : E.ELEMENTS[e].name);
   const eyes = (x1, x2, y, r) => [x1, x2].map(x => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="k" cx="${x + (x < 60 ? 1.5 : -1.5)}" cy="${y + 1.5}" r="${(r * .46).toFixed(1)}"/>`).join('');
   const shade = '<ellipse cx="60" cy="104" rx="38" ry="5" fill="rgba(0,0,0,.14)"/>';
   const LOOK = {
     slime: { panel: '#B9E28C', body: '#3F9C46' }, bat: { panel: '#CDBDFF', body: '#5B3FD0' }, shroom: { panel: '#FFC2D1', body: '#D7265E' },
     golem: { panel: '#C9D3DE', body: '#5C6B7A' }, crab: { panel: '#FFBE98', body: '#E2542B' }, wraith: { panel: '#A9E4EA', body: '#177E8C' },
+    imp: { panel: '#F6B8EA', body: '#B5179E' }, hag: { panel: '#43295F', body: '#8FCB4B', on: '#FFF7E0' },
+    drake: { panel: '#A6E6C6', body: '#0E8A5F' }, sentinel: { panel: '#BCD6FF', body: '#3559A8' },
     ogre: { panel: '#1C1B22', body: '#7BC142', on: '#FFF7E0' },
   };
   const ART = {
@@ -511,6 +946,10 @@ const Engine = (() => {
     golem: shade + '<rect class="d" x="6" y="48" width="20" height="40" rx="9"/><rect class="d" x="94" y="48" width="20" height="40" rx="9"/><rect class="b" x="22" y="36" width="76" height="66" rx="15"/><rect class="b" x="37" y="10" width="46" height="34" rx="11"/><rect x="45" y="23" width="11" height="8" rx="3" fill="#FFD23F"/><rect x="64" y="23" width="11" height="8" rx="3" fill="#FFD23F"/><polygon class="l" points="60,56 70,68 60,82 50,68"/><path d="M30 46l9 10-5 9M90 92l-8-10 6-7" fill="none" stroke="#3d4853" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
     crab: shade + '<path d="M28 76L10 88M30 84L16 98M92 76l18 12M90 84l14 14M30 60L16 50M90 60l14-10" fill="none" stroke="#a83a1a" stroke-width="5.5" stroke-linecap="round"/><circle class="b" cx="14" cy="42" r="14"/><polygon points="14,42 -2,34 4,24" fill="var(--panel)"/><circle class="b" cx="106" cy="42" r="14"/><polygon points="106,42 122,34 116,24" fill="var(--panel)"/><path d="M48 50l-3-20M72 50l3-20" fill="none" stroke="#a83a1a" stroke-width="4.5" stroke-linecap="round"/><ellipse class="b" cx="60" cy="72" rx="37" ry="25"/><ellipse class="l" cx="60" cy="82" rx="20" ry="8"/>' + eyes(45, 75, 26, 8.5) + '<path d="M54 70h12" fill="none" stroke="#1C1B22" stroke-width="3" stroke-linecap="round"/>',
     wraith: shade + '<path class="b" d="M26 100V54c0-26 16-42 34-42s34 16 34 42v46L82.7 90 71.3 100 60 90 48.7 100 37.3 90z"/><ellipse class="l" cx="43" cy="30" rx="7" ry="3.5" transform="rotate(-35 43 30)"/><ellipse class="k" cx="47" cy="52" rx="7" ry="10"/><ellipse class="k" cx="73" cy="52" rx="7" ry="10"/><ellipse class="k" cx="60" cy="74" rx="5.5" ry="7.5"/>',
+    imp: shade + '<path d="M84 84q22 4 22-14" fill="none" stroke="#7d0f6d" stroke-width="5" stroke-linecap="round"/><polygon class="d" points="106,70 116,60 112,76"/><polygon class="d" points="34,58 6,40 12,60 4,70 30,74"/><polygon class="d" points="86,58 114,40 108,60 116,70 90,74"/><polygon class="c" points="40,36 32,8 54,28"/><polygon class="c" points="80,36 88,8 66,28"/><circle class="b" cx="60" cy="62" r="31"/><ellipse class="l" cx="42" cy="42" rx="7" ry="3.5" transform="rotate(-35 42 42)"/>' + eyes(48, 72, 58, 8.5) + '<polygon class="d" points="36,44 56,51 56,56 36,50"/><polygon class="d" points="84,44 64,51 64,56 84,50"/><path class="k" d="M44 74q16 12 32 0-16 4-32 0z"/><polygon class="w" points="52,77 57,78 54,84"/>',
+    hag: shade + '<path d="M28 60q-12 20-4 40M92 60q12 20 4 40M36 66q-6 16-2 32M84 66q6 16 2 32" fill="none" stroke="#C9C2D8" stroke-width="5" stroke-linecap="round"/><circle class="b" cx="60" cy="68" r="30"/><polygon class="d" points="60,0 84,44 36,44"/><ellipse class="d" cx="60" cy="44" rx="42" ry="8"/><rect x="43" y="34" width="34" height="6" fill="#E5383B"/>' + eyes(48, 72, 64, 7.5) + '<polygon class="l" points="60,66 68,84 56,82"/><path d="M46 88q14 8 28 0" fill="none" stroke="#1C1B22" stroke-width="3" stroke-linecap="round"/><rect class="w" x="54" y="89" width="5" height="6" rx="1"/><circle class="d" cx="76" cy="80" r="3"/>',
+    drake: shade + '<polygon class="d" points="30,52 0,20 8,50 2,62 26,70"/><polygon class="d" points="90,52 120,20 112,50 118,62 94,70"/><polygon class="c" points="38,30 30,2 52,22"/><polygon class="c" points="82,30 90,2 68,22"/><path class="b" d="M24 56c0-22 16-36 36-36s36 14 36 36v14c0 20-14 32-36 32S24 90 24 70z"/><path class="l" d="M36 72c0-10 10-16 24-16s24 6 24 16v8c0 12-10 18-24 18s-24-6-24-18z"/>' + eyes(44, 76, 42, 8) + '<polygon class="d" points="32,30 52,38 52,43 32,36"/><polygon class="d" points="88,30 68,38 68,43 88,36"/><ellipse class="k" cx="52" cy="68" rx="3" ry="4.5"/><ellipse class="k" cx="68" cy="68" rx="3" ry="4.5"/><path d="M42 84q18 8 36 0" fill="none" stroke="#1C1B22" stroke-width="3" stroke-linecap="round"/><polygon class="w" points="46,85 52,87 48,94"/><polygon class="w" points="74,85 68,87 72,94"/>',
+    sentinel: shade + '<rect class="d" x="8" y="40" width="18" height="46" rx="8"/><rect class="d" x="94" y="40" width="18" height="46" rx="8"/><path class="b" d="M26 28c0-10 8-18 18-18h32c10 0 18 8 18 18v40c0 20-14 34-34 34S26 88 26 68z"/><path class="l" d="M36 30c0-5 4-10 10-10h28c6 0 10 5 10 10v6H36z"/><circle class="w" cx="60" cy="58" r="17"/><circle cx="60" cy="58" r="10" fill="#FFB800"/><circle class="k" cx="60" cy="58" r="5"/><path d="M40 86h40M46 93h28" fill="none" stroke="#22386f" stroke-width="3" stroke-linecap="round"/><polygon class="c" points="60,0 66,10 54,10"/>',
     ogre: shade + '<polygon class="c" points="28,38 18,4 48,24"/><polygon class="c" points="92,38 102,4 72,24"/><path class="b" d="M8 100C0 54 26 18 60 18s60 36 52 82c-4 6-100 6-104 0z"/><circle class="l" cx="28" cy="80" r="5"/><circle class="l" cx="94" cy="72" r="6.5"/>' + eyes(45, 75, 60, 9) + '<polygon class="d" points="30,42 56,52 56,59 30,51"/><polygon class="d" points="90,42 64,52 64,59 90,51"/><path class="k" d="M36 82q24-9 48 0-24 16-48 0z"/><polygon class="w" points="41,84 49,81 45,68"/><polygon class="w" points="79,84 71,81 75,68"/>',
   };
 
@@ -536,15 +975,22 @@ const Engine = (() => {
       for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
       const src = c.createBufferSource(), g = c.createGain(); src.buffer = buf; g.gain.value = v || .12; src.connect(g); g.connect(c.destination); src.start(c.currentTime + (when || 0));
     };
+    const NOTE = { fire: 392, frost: 523, bolt: 784, any: 659 };
     return {
       tap() { tone(520, .05, 'triangle', .05); },
       chip(k, fill) { tone((k === 'atk' ? 520 : 390) * Math.pow(1.045, fill), .09, 'triangle', .11); tone(1600, .03, 'square', .02); },
+      mana(e, n) { tone(NOTE[e] || 500, .1, 'sine', .12); if (n > 1) tone((NOTE[e] || 500) * 1.5, .08, 'sine', .07, 0, .05); },
+      element(e) { tone(NOTE[e] * 2, .14, 'sine', .06, e === 'bolt' ? -500 : 300, .04); },
+      cast() { [660, 880, 1320].forEach((f, i) => tone(f, .09, 'triangle', .09, 0, i * .04)); },
+      turnOver() { [523, 784, 1047, 1568].forEach((f, i) => tone(f, .12, 'sine', .07, 0, i * .05)); },
       bomb(at, limit) { tone(150 - 60 * Math.min(1, at / (limit + 1)), .2, 'sine', .22, -40); noise(.07, .06); },
       douse() { tone(700, .16, 'sine', .08, 500, .05); },
+      lucky() { tone(1175, .08, 'triangle', .09); tone(1568, .14, 'triangle', .09, 0, .07); },
       bust() { noise(.5, .25); tone(220, .5, 'sawtooth', .13, -170); },
       hit(n) { noise(.12, .16); tone(190 + Math.min(n, 20) * 8, .14, 'square', .08, -100); },
       block() { tone(880, .07, 'square', .05); tone(660, .1, 'triangle', .07, 0, .04); },
       hurt() { tone(120, .25, 'sawtooth', .14, -60); noise(.1, .1); },
+      heal() { tone(523, .12, 'sine', .09); tone(784, .18, 'sine', .09, 0, .09); },
       win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .1, 0, i * .08)); },
       lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .24, 'triangle', .1, 0, i * .14)); },
     };
@@ -552,26 +998,35 @@ const Engine = (() => {
   const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no haptics here */ } };
 
   /* ── small pieces ── */
+  const kind = c => (c.k === 'mana' ? 'mana ' + c.e : c.k);
   const glyph = c => (c.p === 'closer' ? '×2' : ico(c.p === 'scout' ? 'eye' : 'drop'));
-  const pw = c => (c.p ? `<em class="pw">${glyph(c)}</em>` : '');
-  const chip = (c, badge) => `<span class="chip ${c.k}${c.temp ? ' temp' : ''}">${c.v}${badge ? pw(c) : ''}</span>`;
-  const small = c => chip(c) + (c.p ? `<em class="mk">${glyph(c)}</em>` : '');   // a chip with its power written beside it
+  // The little badge a chip wears: its power, or the element it carries.
+  const pw = c => (c.p ? `<em class="pw">${glyph(c)}</em>` : c.e && c.k !== 'mana' ? `<em class="pw el ${c.e}">${ico(EL[c.e])}</em>` : '');
+  const chip = (c, badge) => `<span class="chip ${kind(c)}${c.temp ? ' temp' : ''}">${c.v}${badge ? pw(c) : ''}</span>`;
+  const small = c => chip(c) + (c.p ? `<em class="mk">${glyph(c)}</em>` : c.e && c.k !== 'mana' ? `<em class="mk el ${c.e}">${ico(EL[c.e])}</em>` : '');   // a chip with its extra written beside it
   const flash = (el, cls) => { el.classList.remove('in', 'hit', 'lunge', 'gone', 'pop', 'bump', 'shake'); void el.offsetWidth; el.classList.add(cls); };
   const plural = (n, w) => (n === 1 ? `a ${w}` : `${['zero', 'one', 'two', 'three', 'four'][n] || n} ${w}s`);
+  const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
   let toastT = 0;
-  function toast(text) { const t = $('toast'); t.textContent = text; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1500); }
+  function toast(text) {   // sits over the enemy's picture, clear of everything you need to read
+    const t = $('toast'), r = $('art').getBoundingClientRect();
+    t.textContent = text; t.style.top = Math.max(r.top + r.height / 2, 44) + 'px'; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700);
+  }
   function popNum(el, text, cls) {
+    if (!el) return;
     const r = el.getBoundingClientRect(), n = document.createElement('b');
     n.className = 'pop-n ' + (cls || ''); n.textContent = text; n.style.left = r.left + r.width / 2 + 'px'; n.style.top = r.top + r.height / 2 + 'px';
     document.body.appendChild(n); setTimeout(() => n.remove(), 950);
   }
-  function fly(c) {
+  function fly(c, ev) {
     if (calm) return;
     const from = $('draw').getBoundingClientRect();
-    const target = document.querySelector(`.pill[data-id="${c.id}"]`) || document.querySelector(`[data-lane="${c.k}"] .track`);
+    const slot = ev.filled.length ? document.querySelector(`[data-slot="${ev.filled[0].join('-')}"]`) : null;
+    const target = slot || document.querySelector(`.pill[data-id="${c.id}"]`) || document.querySelector(`[data-lane="${ev.lane || (c.k === 'bomb' ? 'bomb' : c.k)}"] .lh`);
     if (!target) return;
     const to = target.getBoundingClientRect(), g = document.createElement('span');
-    g.className = `chip ${c.k} fly`; g.textContent = c.v; document.body.appendChild(g);
+    g.className = `chip ${kind(c)} fly`; g.textContent = c.v; document.body.appendChild(g);
     const s = g.getBoundingClientRect();
     const x0 = from.left + from.width / 2 - s.width / 2, y0 = from.top + from.height / 2 - s.height / 2;
     const x1 = to.left + to.width / 2 - s.width / 2, y1 = to.top + to.height / 2 - s.height / 2;
@@ -579,145 +1034,310 @@ const Engine = (() => {
     a.onfinish = () => g.remove(); setTimeout(() => g.remove(), 500);
   }
 
+  /* ── where the run is ── */
+  const live = () => S.screen === 'fight' || S.screen === 'lost';
+  // The stop whose enemy is on show: the one you are fighting, or the next one down the road.
+  function foeNode() {
+    if (live()) return S.path[S.at];
+    if (S.screen === 'won') return S.path[S.path.length - 1];
+    for (let i = S.at + (E.isFight(S.path[S.at]) ? 1 : 0); i < S.path.length; i++) if (E.isFight(S.path[i])) return S.path[i];
+    return S.path[S.path.length - 1];
+  }
+  const foeName = () => E.ENEMIES[foeNode().foe].name;
+  const bombWorth = c => (c.v >= 3 && E.has(S, 'fuse') ? 2 : c.v);
+  // Would this bomb, drawn next, end the turn?
+  function wouldBust(c) {
+    if (S.screen !== 'fight' || S.busted) return false;
+    if (c.v === 1 && E.has(S, 'coin') && !S.coin) return false;
+    if (S.gear && E.GEAR[S.gear.def.key].catchBomb && !S.caught) return false;
+    return S.bust + bombWorth(c) > S.turnLimit;
+  }
+
   /* ── what the enemy says it will do ── */
-  function planText(it, limit) {
+  function planText(it, limit, chill) {
     const hex = it.t === 'hex' ? it.v : it.hex;
     const drop = hex ? `drops ${plural(hex.length, hex[0] + ' bomb')} in your bag` : '';
-    if (it.t === 'atk') return `Attacks for ${it.n}` + (it.limit ? ` and shrinks your bust row to ${limit}` : '') + (drop ? `, and ${drop}` : '');
+    if (it.t === 'atk') return `Attacks for ${Math.max(0, it.n - chill)}` + (chill ? ` (chilled from ${it.n})` : '') + (it.limit ? ` and shrinks your bust row to ${limit}` : '') + (drop ? `, and ${drop}` : '');
     if (it.t === 'brace') return `Braces behind ${it.n} block` + (drop ? `, and ${drop}` : '');
     if (it.t === 'wind') return 'Winds up. No attack this turn';
     return drop.charAt(0).toUpperCase() + drop.slice(1);
   }
   const planShort = it => (it.t === 'atk' ? `attacks for ${it.n}` : it.t === 'brace' ? `braces behind ${it.n}` : it.t === 'wind' ? 'winds up' : 'drops bombs in your bag');
 
+  /* ── spells in words ── */
+  function spellBits(sp) {   // short, for the row on the board
+    const d = E.SPELLS[sp.key], o = E.spellOut(sp, 1), bits = [];
+    if (d.dmg) bits.push(`${ico('sword')}${o.dmg - o.each}`);
+    if (o.each) bits.push(`${ico('sword')}${o.each} a cast`);
+    if (o.blk) bits.push(`${ico('shield')}${o.blk}`);
+    if (o.chill) bits.push(`${ico('snow')}−${o.chill}`);
+    if (o.heal) bits.push(`${ico('heart')}${o.heal}`);
+    if (o.douse) bits.push(`${ico('drop')}bomb`);
+    if (o.scout) bits.push(`${ico('eye')}next`);
+    return bits.join(' ');
+  }
+  function spellText(sp) {   // long, for sheets
+    const d = E.SPELLS[sp.key], o = E.spellOut(sp, 1), bits = [];
+    if (d.dmg) bits.push(`deals ${o.dmg - o.each} damage`);
+    if (o.each) bits.push(`deals ${o.each} damage for every spell you have cast this turn, itself included`);
+    if (o.blk) bits.push(`blocks ${o.blk}`);
+    if (o.chill) bits.push(`takes ${o.chill} off the enemy's attack this turn`);
+    if (o.heal) bits.push(`heals you ${o.heal}`);
+    if (o.douse) bits.push('lifts your newest bomb out of the bust row');
+    if (o.scout) bits.push('shows you the next chip in the bag');
+    const s = bits.join(' and ');
+    return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+  }
+  const needPips = (sp, bk, i) => sp.need.map((e, j) => `<i class="pip ${e}${bk && (bk.done || bk.got[j]) ? ' on' : ''}"${i == null ? '' : ` data-slot="${i}-${j}"`}>${ico(EL[e])}</i>`).join('');
+
   /* ── drawing the screen ── */
   function renderTop() {
-    const n = E.ENEMIES.length, at = Math.min(S.fight, n - 1);
-    $('pips').innerHTML = E.ENEMIES.map((_, i) => `<i class="${i < S.fight ? 'done' : i === at ? 'now' : ''}"></i>`).join('') + `<span>Fight ${at + 1} of ${n}</span>`;
+    const done = S.screen === 'won';
+    $('pips').innerHTML = S.path.map((n, i) => `<i class="${n.t === 'boss' ? 'b' : n.t === 'mini' ? 'm' : E.isFight(n) ? 'f' : 'i'}${done || i < S.at ? ' done' : i === S.at ? ' now' : ''}"></i>`).join('');
   }
 
   function renderFoe(arrive) {
-    const live = S.screen === 'fight' || S.screen === 'lost';
-    const e = E.ENEMIES[Math.min(S.fight, E.ENEMIES.length - 1)], look = LOOK[e.key], foe = $('foe'), art = $('art');
+    const on = live(), node = foeNode(), e = E.ENEMIES[node.foe], look = LOOK[node.foe], foe = $('foe'), art = $('art');
     foe.style.setProperty('--panel', look.panel); foe.style.setProperty('--body', look.body); foe.style.setProperty('--on', look.on || '#1C1B22');
-    if (art.dataset.key !== e.key || arrive) {
-      art.dataset.key = e.key;
-      art.innerHTML = `<svg viewBox="0 0 120 110" role="img" aria-label="${e.name}">${ART[e.key]}</svg>`;
+    if (art.dataset.key !== node.foe || arrive) {
+      art.dataset.key = node.foe;
+      art.innerHTML = `<svg viewBox="0 0 120 110" role="img" aria-label="${e.name}">${ART[node.foe]}</svg>`;
       flash(art, 'in');
     }
-    const hp = live ? S.en.hp : (S.screen === 'won' ? 0 : e.hp), block = live ? S.en.block : 0;
-    $('foeName').textContent = (live || S.screen === 'won' ? '' : 'Next: ') + e.name;
+    const hp = on ? S.en.hp : (S.screen === 'won' ? 0 : e.hp), block = on ? S.en.block : 0, chill = on ? S.en.chill || 0 : 0;
+    $('where').textContent = (on || S.screen === 'won' ? '' : 'Next up · ') + E.ACTS[node.act].name + (node.t === 'mini' ? ' · mini-boss' : node.t === 'boss' ? ' · boss' : '');
+    $('foeName').textContent = e.name;
     $('foeBlk').innerHTML = block ? `<span class="blk">${ico('shield')}${block}</span>` : '';
     $('foeHp').innerHTML = `${hp}<small> / ${e.hp}</small>`;
     $('foeBar').style.width = 100 * hp / e.hp + '%';
-    const it = live ? E.intent(S) : e.pattern[0], nx = live ? E.intent(S, 1) : e.pattern[1 % e.pattern.length];
+    const it = on ? E.intent(S) : e.pattern[0], nx = on ? E.intent(S, 1) : e.pattern[1 % e.pattern.length];
     const hex = it.t === 'hex' ? it.v : null;
-    const num = it.t === 'atk' ? ico('sword') + it.n : it.t === 'brace' ? ico('shield') + it.n : it.t === 'wind' ? ico('wait') : ico('burst') + (hex ? '+' + hex.length : '');
+    const num = it.t === 'atk' ? ico('sword') + Math.max(0, it.n - chill) : it.t === 'brace' ? ico('shield') + it.n : it.t === 'wind' ? ico('wait') : ico('burst') + (hex ? '+' + hex.length : '');
     const plan = $('plan');
     plan.className = 'plan ' + it.t;
-    plan.innerHTML = S.screen === 'won' ? '' : `<span class="num">${num}</span><p>${planText(it, live ? S.turnLimit : S.limit + (it.limit || 0))}.<small>Then it ${planShort(nx)}.</small></p>`;
+    plan.innerHTML = S.screen === 'won' ? '' : `<span class="num">${num}</span><p>${planText(it, on ? S.turnLimit : Math.max(2, E.baseLimit(S) + (it.limit || 0)), chill)}.<small>Then it ${planShort(nx)}.</small></p>`;
   }
 
+  // What is still in the bag for one row, as little chips.
   function leftHTML(k) {
-    const src = S.screen === 'fight' ? S.bag : S.chips, groups = new Map();
-    for (const c of src) if (c.k === k) { const key = c.v + (c.p || '') + (c.temp ? 't' : ''); const g = groups.get(key) || { c, n: 0 }; g.n++; groups.set(key, g); }
-    const list = [...groups.values()].sort((a, b) => a.c.v - b.c.v || (a.c.p || '').localeCompare(b.c.p || ''));
+    const src = S.screen === 'fight' ? S.bag : S.chips, groups = new Map(), order = c => (c.e ? ['fire', 'frost', 'bolt', 'any'].indexOf(c.e) + 1 : 0);
+    for (const c of src) if (c.k === k) { const key = [c.v, c.p || '', c.e || '', c.temp ? 't' : ''].join('|'); const g = groups.get(key) || { c, n: 0 }; g.n++; groups.set(key, g); }
+    const list = [...groups.values()].sort((a, b) => (k === 'mana' ? order(a.c) - order(b.c) || a.c.v - b.c.v : a.c.v - b.c.v || order(a.c) - order(b.c) || (a.c.p || '').localeCompare(b.c.p || '')));
     if (!list.length) return `<span>${k === 'bomb' ? 'No bombs' : 'None'} left in the bag</span>`;
-    return '<span>In the bag</span>' + list.map(g => `<span class="tok${k === 'bomb' && S.screen === 'fight' && !S.busted && S.bust + g.c.v > S.turnLimit ? ' hot' : ''}">${small(g.c)}${g.n > 1 ? `<u>×${g.n}</u>` : ''}</span>`).join('');
+    return '<span>In the bag</span>' + list.map(g => `<span class="tok${k === 'bomb' && wouldBust(g.c) ? ' hot' : ''}">${small(g.c)}${g.n > 1 ? `<u>×${g.n}</u>` : ''}</span>`).join('');
+  }
+
+  // The little labels beside a gear's name that say why its number is what it is.
+  function tagsHTML(k, p) {
+    const notes = p.notes[k], find = t => notes.find(n => n.t === t), out = [];
+    for (const e of S.el[k]) {
+      const cross = e === 'fire' ? k === 'def' : e === 'frost' ? k === 'atk' : false;
+      const note = find(cross ? (e === 'fire' ? 'burn' : 'guard') : e);
+      out.push(`<em class="tg ${e}">${ico(EL[e])}${note ? `+${note.n}${cross ? (k === 'atk' ? ' block' : ' damage') : ''}` : ''}</em>`);
+    }
+    if (find('star')) out.push(`<em class="tg star">${ico('diamond')}×2</em>`);
+    if (find('dodge')) out.push(`<em class="tg star">${ico('diamond')}dodge</em>`);
+    if (find('edge')) out.push(`<em class="tg">${ico('burst')}+${find('edge').n}</em>`);
+    if (find('kept')) out.push(`<em class="tg kept">+${find('kept').n} kept</em>`);
+    if (p.prism) out.push('<em class="tg prism">prism +8</em>');
+    return out.join('');
   }
 
   function gearLane(k, newId, p) {
-    const g = E.GEAR[S.gear[k]], n = g.track.length, fill = S.fill[k], shown = p.fill[k];
-    const off = S.busted && kept !== k, val = off ? 0 : (k === 'atk' ? p.dmg : p.blk);
-    let h = `<div class="lane ${k}${off ? ' off' : ''}" data-lane="${k}"><div class="lh">${ico(k === 'atk' ? 'sword' : 'shield')}<b>${g.name}</b>${fill >= n ? '<small>full</small>' : (!g.track[Math.max(0, shown - 1)] && g.track[0] === 0 ? `<small>pays from space ${g.track.findIndex(v => v > 0) + 1}</small>` : '')}` +
-      `<span class="val" id="val-${k}">${val}<small>${k === 'atk' ? 'damage' : 'block'}</small></span></div><div class="track">`;
-    for (const c of S.lanes[k]) if (c.b > c.a) h += `<b class="pill${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${c.a + 1}/${c.b + 1}">${pw(c)}</b>`;
+    const inst = S.gear[k], g = E.GEAR[inst.key], t = inst.track, n = t.length, fill = S.fill[k], shown = p.fill[k];
+    const off = S.busted, val = off ? 0 : (k === 'atk' ? p.dmg : p.blk), el = S.el[k][S.el[k].length - 1];
+    let h = `<div class="lane ${k}${off ? ' off' : ''}${el && !off ? ' el-' + el : ''}" data-lane="${k}"><div class="lh">${ico(k === 'atk' ? 'sword' : 'shield')}<b>${g.name}</b><span class="tags">${off ? '' : tagsHTML(k, p)}</span>` +
+      `<span class="val" id="val-${k}">${val}<small>${k === 'atk' ? 'damage' : 'block'}</small></span></div><div class="track" style="grid-template-columns:repeat(${Math.max(12, n)},1fr)">`;
+    for (const c of S.lanes[k]) if (c.b > c.a) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.k === 'bomb' ? ' blk' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${c.a + 1}/${c.b + 1}">${c.k === 'bomb' ? `<em class="pw">${ico('burst')}</em>` : c.ghost ? '' : pw(c)}</b>`;
     if (shown > fill) h += `<b class="pill maybe" style="grid-column:${fill + 1}/${shown + 1}"></b>`;
-    for (let i = 0; i < n; i++) h += `<i class="slot${i < shown ? ' on' : ''}${i === shown - 1 ? ' cur' : ''}${g.track[i] ? '' : ' dead'}" style="grid-column:${i + 1}">${g.track[i] || '·'}</i>`;
-    return h + `</div><div class="left">${leftHTML(k)}</div></div>`;
+    for (let i = 0; i < n; i++) h += `<i class="slot${i < shown ? ' on' : ''}${i === shown - 1 ? ' cur' : ''}${t[i] ? '' : ' dead'}${inst.stars.includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${t[i] || '·'}</span></i>`;
+    return h + `</div><div class="rule">${g.text}</div><div class="left">${leftHTML(k)}</div></div>`;
+  }
+
+  function bookLane(casts) {
+    const spare = S.spare ? Object.keys(S.spare).filter(e => S.spare[e] > 0) : [];
+    let h = `<div class="lane book" data-lane="spell"><div class="lh">${ico('book')}<b>Spellbook</b><span class="tags">${spare.length ? '<small>spare</small>' + spare.map(e => `<em class="tg ${e}">${ico(EL[e])}${S.spare[e]}</em>`).join('') : ''}</span>` +
+      `<span class="val" id="val-def">${S.blk}<small>block</small></span></div>`;
+    S.spells.forEach((sp, i) => {
+      const bk = (S.book && S.book[i]) || { got: [], done: false }, n = (S.count && S.count[i]) || 0;
+      h += `<div class="spell${bk.done ? ' done' : ''}${casts && casts.includes(i) ? ' in' : ''}" data-spell="${i}"><b>${E.SPELLS[sp.key].name}</b><span class="fx">${spellBits(sp)}</span>${n ? `<em class="n">×${n}</em>` : ''}<span class="need">${needPips(sp, bk, i)}</span></div>`;
+    });
+    return h + `<div class="rule">A full spell casts at once. When all have cast, the book turns over and spare mana pours in.</div><div class="left">${leftHTML('mana')}</div></div>`;
   }
 
   function bustLane(newId) {
-    const L = S.turnLimit, over = S.bust > L;
-    let h = `<div class="lane bust" data-lane="bomb"><div class="lh">${ico('burst')}<b>Bust row</b>${L !== S.limit ? `<small>shrunk to ${L} this turn</small>` : ''}` +
+    const L = S.turnLimit, over = S.bust > L, base = S.limit;
+    let h = `<div class="lane bust" data-lane="bomb"><div class="lh">${ico('burst')}<b>Bust row</b><span class="tags">${L < base ? `<em class="tg">shrunk to ${L}</em>` : L > base ? `<em class="tg kept">${L} long this turn</em>` : ''}</span>` +
       `<span class="val" id="val-bomb" style="${over || S.bust === L ? 'color:var(--atk)' : ''}">${S.bust}<small>of ${L}</small></span></div><div class="track">`;
     for (const c of S.lanes.bomb) h += `<b class="pill${c.b > L ? ' over' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${Math.min(c.a, L) + 1}/${Math.min(c.b, L + 1) + 1}"></b>`;
-    for (let i = 0; i < L; i++) h += `<i class="slot${i < S.bust ? ' on' : ''}${i === S.bust - 1 && !over ? ' cur' : ''}" style="grid-column:${i + 1}">${i + 1}</i>`;
+    for (let i = 0; i < L; i++) h += `<i class="slot${i < S.bust ? ' on' : ''}${i === S.bust - 1 && !over ? ' cur' : ''}" style="grid-column:${i + 1}"><span>${i + 1}</span></i>`;
     h += `<i class="slot boom${over ? ' on' : ''}" style="grid-column:${L + 1}">${ico('burst')}</i>`;
-    return h + `</div><div class="left">${leftHTML('bomb')}</div></div>`;
+    const c = E.CLASSES[S.cls];
+    const rule = S.spells ? `Go past the end and you burn for ${c.backlash}. Your spells still count.` : 'Go past the end and the turn is wasted.' + (c.edge ? ` Every bomb here adds ${c.edge} to your damage.` : '');
+    return h + `</div><div class="rule">${rule}</div><div class="left">${leftHTML('bomb')}</div></div>`;
   }
 
-  function renderBoard(newId, bumpLane) {
-    const p = E.payoff(S);
-    $('lanes').innerHTML = gearLane('atk', newId, p) + gearLane('def', newId, p) + bustLane(newId) + (stamp ? '<div class="stamp"><b>BUST</b></div>' : '');
+  function renderBoard(newId, bumpLane, casts) {
+    const p = frozen || E.payoff(S);
+    $('lanes').innerHTML = (S.spells ? bookLane(casts) : gearLane('atk', newId, p) + gearLane('def', newId, p)) + bustLane(newId) + (stamp ? `<div class="stamp"><b>${stamp}</b></div>` : '');
     if (bumpLane) { const v = $('val-' + bumpLane); if (v) v.classList.add('bump'); }
   }
 
+  const FIRST = {
+    knight: L => `Red fills your sword. Blue fills your shield. Black fills the bust row: go past ${L} and the turn is wasted.`,
+    rogue: L => `Drawn chips stay out until the bag is empty. Every bomb in the bust row adds 1 damage, but go past ${L} and the turn is wasted.`,
+    wizard: L => `Mana fills your spells, and a full spell casts at once. Black fills the bust row: go past ${L} and you burn.`,
+  };
+
   function renderLive() {   // everything that changes with each chip
-    const live = S.screen === 'fight', e = E.ENEMIES[Math.min(S.fight, E.ENEMIES.length - 1)];
-    const f = live ? E.forecast(S) : null, it = live ? E.intent(S) : null;
+    const on = S.screen === 'fight', f = on ? E.forecast(S) : null, max = on ? S.en.maxHp : 1;
     const fg = $('foeGhost'), mg = $('meGhost');
-    const open = live && !told;   // still deciding: show what stopping would do
-    const dealt = open && !S.busted ? f.dealt : 0, taken = open ? (S.busted && kept !== 'def' ? (it.t === 'atk' ? it.n : 0) : f.taken) : 0;
-    fg.style.left = live ? 100 * (S.en.hp - dealt) / e.hp + '%' : '0'; fg.style.width = 100 * dealt / e.hp + '%';
+    const open = on && !told;   // still deciding: show what stopping would do
+    const burn = open && S.busted && S.spells ? E.CLASSES[S.cls].backlash : 0;
+    const dealt = open && !S.busted ? f.dealt : 0, taken = !open ? 0 : S.busted ? (S.spells ? f.taken + burn : f.incoming) : f.taken;
+    fg.style.left = on ? 100 * (S.en.hp - dealt) / max + '%' : '0'; fg.style.width = on ? 100 * dealt / max + '%' : '0';
     const lose = Math.min(S.hp, taken);
+    $('meName').textContent = E.CLASSES[S.cls].name;
     $('meBar').style.width = 100 * S.hp / S.maxHp + '%'; $('meHp').textContent = S.hp;
     mg.style.left = 100 * (S.hp - lose) / S.maxHp + '%'; mg.style.width = 100 * lose / S.maxHp + '%';
     let say = told;
     if (open) {
-      const drawn = S.lanes.atk.length + S.lanes.def.length + S.lanes.bomb.length;
-      if (S.busted) say = kept ? `Bust. You kept your ${E.GEAR[S.gear[kept]].name.toLowerCase()}.` : 'Bust. Your gear does nothing this turn.';
-      else if (!drawn && S.fight === 0 && S.turn === 1) say = `Red fills your sword. Blue fills your shield. Black fills the bust row: go past ${S.turnLimit} and the turn is wasted.`;
+      const drawn = S.lanes.atk.length + S.lanes.def.length + S.lanes.bomb.length + S.lanes.mana.length;
+      if (S.busted) say = S.spells ? `Bust. The backlash burns you for&nbsp;<b class="a">${burn}</b>, but your spells still count.` : 'Bust. Your gear does nothing this turn.';
+      else if (!drawn && S.at === 0 && S.turn === 1) say = FIRST[S.cls](S.turnLimit);
       else if (f.kills) say = 'Stop now and <b class="a">&nbsp;that is the kill</b>.';
-      else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.incoming ? `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>` : '') + '.';
+      else if (S.spells) say = f.incoming ? `Stop now: take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>&nbsp;of its ${f.incoming}.` : 'Nothing is coming at you this turn. Cast away.';
+      else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.incoming ? (f.dodge ? ', and&nbsp;<b class="d">dodge</b>' : `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>`) : '') + '.';
     }
     $('say').innerHTML = `<span>${say}</span>`;
-    const dry = live && !S.bag.length;
-    $('draw').disabled = !(live && (busy || E.canDraw(S))); $('stop').disabled = !live;
-    const peek = live && S.peek != null ? S.bag.find(c => c.id === S.peek) : null;
-    $('drawSub').innerHTML = !live ? '' : peek ? `Next up ${small(peek)}` : dry ? (S.discard.length && !S.rules.refill ? 'Bag is dry. Next draw refills it' : 'Bag is empty') : `${S.bag.length} in the bag`;
+    const spent = k => on && (k === 'flask' ? !!S.used.flask : k === 'coin' ? S.coin : k === 'hourglass' ? S.turn > 1 : false);
+    $('charms').innerHTML = S.charms.map(k => `<span class="charm${spent(k) ? ' spent' : ''}">${E.CHARMS[k].name}</span>`).join('');
+    const dry = on && !S.bag.length;
+    $('draw').disabled = !(on && (busy || E.canDraw(S))); $('stop').disabled = !on;
+    const peek = on && S.peek != null ? S.bag.find(c => c.id === S.peek) : null;
+    $('drawSub').innerHTML = !on ? '' : peek ? `Next up ${small(peek)}` : dry ? (S.discard.length ? 'Bag is dry. Next draw refills it' : 'Bag is empty')
+      : `${S.bag.length} in the bag` + (!E.CLASSES[S.cls].refill && S.discard.length ? ` · ${S.discard.length} used` : '');
   }
 
   /* ── sheets ── */
   const card = (key, inner) => `<div class="card${shownSheet === key ? '' : ' fresh'}" data-key="${key}">${inner}</div>`;
-  const miniTrack = g => `<div class="track">${g.track.map((v, i) => `<i class="slot${v ? '' : ' dead'}" style="grid-column:${i + 1}">${v || '·'}</i>`).join('')}</div>`;
-  const sw = (id, on, title, sub) => `<button class="sw" id="sw-${id}" data-sw="${id}" aria-pressed="${on}"><span>${title}<small>${sub}</small></span><i></i></button>`;
-  function sheetHTML() {
-    if (uiSheet === 'menu') return card('menu', `<h2>How it plays</h2><ul class="how">
-      <li>${chip({ k: 'atk', v: 2 })}<span>Red chips fill your weapon. The number is how many spaces.</span></li>
-      <li>${chip({ k: 'def', v: 2 })}<span>Blue chips fill your armour the same way.</span></li>
-      <li>${chip({ k: 'bomb', v: 3 })}<span>Black chips fill the bust row. Go past the end and the turn is wasted.</span></li>
-      <li><span>Stop whenever you like. Your weapon hits, your armour blocks, then the enemy does what it said it would.</span></li></ul>
-      ${sw('refill', prefs.refill, 'Bag refills every turn', 'Off: drawn chips stay out until the bag runs dry.')}
-      ${sw('stun', prefs.stun, 'A bust wastes the whole turn', 'Off: you keep either your weapon or your armour.')}
+  const miniTrack = inst => `<div class="track" style="grid-template-columns:repeat(${Math.max(12, inst.track.length)},1fr)">${inst.track.map((v, i) => `<i class="slot${v ? '' : ' dead'}${(inst.stars || []).includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${v || '·'}</span></i>`).join('')}</div>`;
+  const sw = (id, on, title, sub) => `<button class="sw" data-sw="${id}" aria-pressed="${on}"><span>${title}<small>${sub}</small></span><i></i></button>`;
+  const kitLink = '<button class="link" data-kit="1">See your kit</button>';
+  // One choice on a sheet: a heading, a line of text and, for gear, its track. `attr` makes it a button; without it, it is just shown.
+  const wide = (attr, head, text, extra) => `<${attr ? 'button' : 'div'} class="opt wide${attr ? '' : ' flat'}" ${attr || ''}><b>${head}</b><small>${text}</small>${extra || ''}</${attr ? 'button' : 'div'}>`;
+  const gearOpt = (attr, inst, note) => wide(attr, E.GEAR[inst.key].name + (note ? `<em>${note}</em>` : ''), E.GEAR[inst.key].text, miniTrack(inst));
+  const spellOpt = (attr, sp, note, extra) => wide(attr, `${E.SPELLS[sp.key].name}${note ? `<em>${note}</em>` : ''}<span class="need">${needPips(sp)}</span>`, spellText(sp), extra);
+  const freshSpell = key => ({ key, need: E.SPELLS[key].need, pow: 1 });
+  // The sums behind a spell: what one turn of the book costs, against the mana in the bag.
+  function bookSums(extra) {
+    const m = E.bookMath(S, extra), els = ['fire', 'frost', 'bolt'], tags = o => els.filter(e => o[e]).map(e => `<em class="tg ${e}">${ico(EL[e])}${o[e]}</em>`).join('');
+    return `<span class="sums"><span>${extra ? 'With it, one' : 'One'} turn of the book costs ${tags(m.need)}</span><span>Your bag holds ${tags(m.have)}${m.have.any ? `<em class="tg any">${ico('spark')}${m.have.any}</em>` : ''}</span></span>`;
+  }
+  const chipTitle = c => (c.k === 'mana' ? `${elName(c.e)} mana ${c.v}` : `${c.k === 'atk' ? 'Attack' : 'Shield'} ${c.v}`);
+  function chipText(c) {
+    const what = c.k === 'atk' ? 'weapon' : 'armour';
+    if (c.k === 'mana') return c.e === 'any' ? `Fills ${plural(c.v, 'slot')} of any element.` : `Fills ${plural(c.v, lower(elName(c.e)) + ' slot')} in your spells.`;
+    if (c.p) return `<b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}`;
+    if (c.e) return `<b>${elName(c.e)}.</b> Your ${what} takes it on for the turn: ${lower(E.ELEMENTS[c.e][c.k])}`;
+    return `Fills your ${what} ${c.v}.`;
+  }
+  // Chips of one kind, identical ones counted together.
+  function tally(list) {
+    const groups = new Map();
+    for (const c of list) { const key = [c.e || '', c.v, c.p || ''].join('|'); const g = groups.get(key) || { c, n: 0 }; g.n++; groups.set(key, g); }
+    const order = c => ['', 'fire', 'frost', 'bolt', 'any'].indexOf(c.e || '');
+    return [...groups.values()].sort((a, b) => (a.c.k === 'mana' ? order(a.c) - order(b.c) || a.c.v - b.c.v : a.c.v - b.c.v || order(a.c) - order(b.c)) || (a.c.p || '').localeCompare(b.c.p || ''))
+      .map(g => `<span class="tok">${small(g.c)}${g.n > 1 ? `<u>×${g.n}</u>` : ''}</span>`).join('');
+  }
+
+  function smithOpt(o, i) {
+    const at = `data-smith="${i}"`, after = E.smithed(S, o);
+    if (!o.slot) return wide(at, `${o.op === 'empower' ? 'Empower' : 'Quicken'} ${lower(E.SPELLS[after.key].name)}<span class="need">${needPips(after)}</span>`,
+      (o.op === 'empower' ? 'Stronger. It now ' : 'One slot fewer to fill. It still ') + lower(spellText(after)));
+    const g = E.GEAR[after.key], name = lower(g.name);
+    const head = o.op === 'long' ? `Lengthen your ${name}` : o.op === 'hone' ? `Hone your ${name}` : `Mark your ${name}`;
+    const text = o.op === 'long' ? 'Two more spaces on the end.' : o.op === 'hone' ? 'Every space is worth 1 more.' : `A diamond on space ${o.at + 1}. Stop exactly there ${g.star === 'dodge' ? 'to dodge the whole attack' : 'and it counts double'}.`;
+    return wide(at, head, text, miniTrack(after));
+  }
+
+  function kitHTML() {
+    const c = E.CLASSES[S.cls], row = (k, name) => { const cs = S.chips.filter(x => x.k === k); return cs.length ? `<div class="rowx"><b>${name} (${cs.length})</b>${tally(cs)}</div>` : ''; };
+    const extra = S.screen === 'fight' ? S.bag.concat(S.discard, S.lanes.bomb).filter(x => x.temp) : [];
+    const pows = [...new Set(S.chips.map(x => x.p).filter(Boolean))];
+    const els = S.gear && (S.chips.some(x => x.e) || ['atk', 'def'].some(k => E.GEAR[S.gear[k].key].innate)) ? ['fire', 'frost', 'bolt'] : [];
+    return card('kit', `<h2>Your kit</h2><p>${c.name}. ${S.hp} of ${S.maxHp} health. Bust row of ${E.baseLimit(S)}.</p><div class="opts one">` +
+      (S.gear ? gearOpt('', S.gear.atk) + gearOpt('', S.gear.def) : S.spells.map(sp => spellOpt('', sp, sp.pow > 1 ? 'empowered' : '')).join('')) +
+      S.charms.map(k => wide('', `${E.CHARMS[k].name}<em>charm</em>`, E.CHARMS[k].text)).join('') + '</div>' + (S.spells ? `<p>${bookSums()}</p>` : '') +
+      `<div class="rows">${row('atk', 'Attack')}${row('def', 'Shield')}${row('mana', 'Mana')}${row('bomb', 'Bombs')}` +
+      (extra.length ? `<div class="rowx"><b>Dropped in this fight (${extra.length})</b>${extra.map(x => chip(x)).join('')}</div>` : '') + '</div>' +
+      (els.length || pows.length ? '<ul class="how">' + els.map(e => `<li><em class="mk el ${e}">${ico(EL[e])}</em><span><b>${elName(e)}.</b> On a weapon: ${lower(E.ELEMENTS[e].atk)} On armour: ${lower(E.ELEMENTS[e].def)}</span></li>`).join('') +
+        pows.map(p => `<li><em class="mk">${glyph({ p })}</em><span><b>${E.POWERS[p].name}.</b> ${E.POWERS[p].text}</span></li>`).join('') + '</ul>' : '') +
+      '<button class="go" id="close">Back</button>');
+  }
+
+  function menuHTML() {
+    const how = S.spells ? [
+      [chip({ k: 'mana', v: 2, e: 'fire' }), 'Mana fills the slots of its own element in your spells. The number is how many slots.'],
+      [`<em class="mk">${ico('book')}</em>`, 'A full spell casts on the spot, then waits. When every spell has been cast, the whole book turns over.'],
+      [chip({ k: 'bomb', v: 3 }), `Black chips fill the bust row. Go past the end and you burn for ${E.CLASSES[S.cls].backlash}, but your spells still count.`],
+    ] : [
+      [chip({ k: 'atk', v: 2 }), 'Red chips fill your weapon. The number is how many spaces.'],
+      [chip({ k: 'def', v: 2 }), 'Blue chips fill your armour the same way.'],
+      [chip({ k: 'bomb', v: 3 }), 'Black chips fill the bust row. Go past the end and the turn is wasted.'],
+      [`<em class="mk el bolt">${ico('bolt')}</em>`, 'A fire, frost or lightning chip changes the gear it lands in for the turn. The next one replaces it.'],
+    ];
+    if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
+    return card('menu', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
+      <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li></ul>
       ${sw('sound', prefs.sound, 'Sound', 'Chip clicks and hits.')}
       <button class="go" id="close">Back to the game</button><button class="go alt" id="again">Start a new run</button>`);
-    if (uiSheet === 'bag') {
-      const row = (k, name) => { const cs = S.chips.filter(c => c.k === k).sort((a, b) => a.v - b.v || (a.p || '').localeCompare(b.p || '')); return `<div class="rowx"><b>${name} (${cs.length})</b>${cs.map(c => `<span class="tok">${small(c)}</span>`).join('')}</div>`; };
-      const extra = S.screen === 'fight' ? S.bag.concat(S.discard, S.lanes.bomb).filter(c => c.temp) : [];
-      const pows = [...new Set(S.chips.map(c => c.p).filter(Boolean))];
-      return card('bag', `<h2>Your bag</h2><p>${S.chips.length} chips. ${E.GEAR[S.gear.atk].name} and ${E.GEAR[S.gear.def].name.toLowerCase()}.</p><div class="rows">${row('atk', 'Attack')}${row('def', 'Shield')}${row('bomb', 'Bombs')}` +
-        (extra.length ? `<div class="rowx"><b>Dropped in this fight (${extra.length})</b>${extra.map(c => chip(c)).join('')}</div>` : '') + '</div>' +
-        (pows.length ? `<ul class="how">${pows.map(p => `<li><em class="mk">${glyph({ p })}</em><span><b>${E.POWERS[p].name}.</b> ${E.POWERS[p].text}</span></li>`).join('')}</ul>` : '') +
-        '<button class="go" id="close">Back to the game</button>');
+  }
+
+  function sheetHTML() {
+    if (uiSheet === 'class') return card('class', '<h2>Who goes in?</h2><p>Three acts, nine fights, one bag.</p><div class="opts one">' +
+      Object.keys(E.CLASSES).map(k => { const c = E.CLASSES[k]; return wide(`data-cls="${k}"`, `${c.name}<span class="facts">${ico('heart')}${c.hp} health · bust row of ${c.limit}</span>`, c.blurb); }).join('') +
+      '</div>' + (picking ? '' : '<button class="go alt" id="close">Back</button>'));
+    if (uiSheet === 'menu') return menuHTML();
+    if (uiSheet === 'kit') return kitHTML();
+    const o = S.offer, id = S.screen + S.at;
+    if (S.screen === 'chips') return card(id, `<h2>Pick ${o.take} for your bag</h2><p>${S.spells ? 'Mana and spells stay' : 'They stay in'} for the rest of the run.${E.CLASSES[S.cls].fence ? ' Then you sell one chip.' : ''}</p><div class="opts">` +
+      o.opts.map((c, i) => { const at = `data-pick="${i}" aria-pressed="${sel.has(i)}"`; return c.spell ? spellOpt(at, freshSpell(c.spell), 'new spell', bookSums(c.spell)) : `<button class="opt" ${at}>${chip(c, true)}<b>${chipTitle(c)}</b><small>${chipText(c)}</small></button>`; }).join('') +
+      `</div><button class="go" id="take">${sel.size ? 'Take ' + sel.size : 'Skip'}</button>${kitLink}`);
+    if (S.screen === 'fence') return card(id, '<h2>Sell one chip</h2><p>A light bag comes round faster. Bombs can\'t be sold.</p><div class="opts three">' +
+      o.groups.map((g, i) => `<button class="opt tile" data-fence="${i}">${chip(g, true)}<small>${g.n > 1 ? 'one of ' + g.n : 'your only one'}</small></button>`).join('') +
+      `</div><button class="go alt" data-fence="">Keep them all</button>${kitLink}`);
+    if (S.screen === 'chest') return card(id, `<h2>The ${E.ENEMIES[S.path[S.at].foe].name}'s hoard</h2><p>Take one thing.${S.gear ? ' New gear replaces what you carry.' : ''}</p><div class="opts one">` +
+      o.opts.map((x, i) => {
+        const at = `data-chest="${i}"`;
+        if (x.kind === 'gear') { const g = E.GEAR[x.key]; return gearOpt(at, { key: x.key, track: g.track, stars: g.stars || [] }, `replaces your ${lower(E.GEAR[S.gear[g.slot].key].name)}`); }
+        return x.kind === 'spell' ? spellOpt(at, freshSpell(x.key), 'new spell', bookSums(x.key)) : wide(at, `${E.CHARMS[x.key].name}<em>charm</em>`, E.CHARMS[x.key].text);
+      }).join('') + `</div><button class="go alt" data-chest="">Leave it all</button>${kitLink}`);
+    if (S.screen === 'fork') {
+      const STOP = {
+        camp: ['Camp', 'Rest, defuse a bomb or sharpen two chips.'], smith: ['Smith', S.spells ? 'Make one spell stronger or quicker.' : 'Improve your weapon or your armour.'],
+        peddler: ['Peddler', 'Pick one of three charms.'], gamble: ['Gambler', `Three chips out of your own bag. No bombs wins a charm. A bomb costs ${E.CFG.stake} health.`],
+      };
+      return card(id, `<h2>The road splits</h2><p>Pick a stop. After it: the ${foeName()}.</p><div class="opts one">` + o.opts.map((t, i) => wide(`data-fork="${i}"`, STOP[t][0], STOP[t][1])).join('') + `</div>${kitLink}`);
     }
-    if (uiSheet === 'keep') {
-      const p = E.payoff(S);
-      return card('keep', `<h2>Bust! Keep one</h2><p>The other does nothing this turn.</p><button class="go" data-keep="atk">${E.GEAR[S.gear.atk].name}: ${p.dmg} damage</button><button class="go alt" data-keep="def">${E.GEAR[S.gear.def].name}: ${p.blk} block</button>`);
+    if (S.screen === 'camp') return card(id, `<h2>A quiet fire</h2><p>Do one thing. After it: the ${foeName()}.</p><div class="opts one">` +
+      wide('data-camp="rest"', 'Rest', o.heal ? `Heal ${o.heal}. You are on ${S.hp} of ${S.maxHp}.` : 'You are at full health already.') +
+      (o.defuse ? wide('data-camp="defuse"', 'Defuse', `Your ${o.defuse} bomb becomes a ${o.defuse - 1}, for good.`, `<span class="swap">${chip({ k: 'bomb', v: o.defuse })}→${chip({ k: 'bomb', v: o.defuse - 1 })}</span>`) : '') +
+      (o.sharpen.length ? wide('data-camp="sharpen"', 'Sharpen', 'Your two lowest chips go up by 1, for good.', `<span class="swap">${o.sharpen.map(c => `${chip(c, true)}→${chip(Object.assign({}, c, { v: c.v + 1 }), true)}`).join('&emsp;')}</span>`) : '') +
+      `</div>${kitLink}`);
+    if (S.screen === 'smith') return card(id, '<h2>The smith</h2><p>One job, no charge. It lasts the rest of the run.</p><div class="opts one">' + o.opts.map(smithOpt).join('') + `</div><button class="go alt" data-smith="">No thanks</button>${kitLink}`);
+    if (S.screen === 'peddler') return card(id, '<h2>The peddler</h2><p>One charm, on the house. Charms last the whole run.</p><div class="opts one">' +
+      o.opts.map((k, i) => wide(`data-ped="${i}"`, E.CHARMS[k].name, E.CHARMS[k].text)).join('') + `</div><button class="go alt" data-ped="">No thanks</button>${kitLink}`);
+    if (S.screen === 'gamble') {
+      const r = o.result, bombs = S.chips.filter(c => c.k === 'bomb').length;
+      if (!r) return card(id, `<h2>The gambler</h2><p>"Three chips out of your own bag. No bombs and you win a charm. A bomb and it costs you ${o.stake} health."</p><p><b>${bombs} of your ${S.chips.length} chips are bombs.</b></p><button class="go" data-gamble="1">Reach in</button><button class="go alt" data-gamble="">Walk away</button>${kitLink}`);
+      return card(id + 'r', `<h2>${r.won ? 'Clean hands' : 'Boom'}</h2><div class="pull">${r.chips.map(c => chip(c, true)).join('')}</div><p>` +
+        (r.won ? (r.charm ? `You win the <b>${lower(E.CHARMS[r.charm].name)}</b>. ${E.CHARMS[r.charm].text}` : `No charms left to win, so you rest and heal ${r.heal}.`) : `You lose ${r.lost} health.`) + '</p><button class="go" data-next="1">Carry on</button>');
     }
-    const o = S.offer;
-    if (S.screen === 'chips') return card('chips' + S.fight, `<h2>Pick ${o.take} for your bag</h2><p>They stay in for the rest of the run.</p><div class="opts">` +
-      o.opts.map((c, i) => `<button class="opt" data-pick="${i}" aria-pressed="${sel.has(i)}">${chip(c, true)}<b>${c.k === 'atk' ? 'Attack' : 'Shield'} ${c.v}</b><small>${c.p ? `<b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}` : `Fills your ${c.k === 'atk' ? 'weapon' : 'armour'} ${c.v}.`}</small></button>`).join('') +
-      `</div><button class="go" id="take">${sel.size ? 'Take ' + sel.size : 'Skip'}</button>`);
-    if (S.screen === 'gear') {
-      const cur = S.gear[o.slot], opt = (key, keep) => `<button class="opt wide" data-gear="${keep ? '' : key}"><b>${keep ? 'Keep the ' + E.GEAR[key].name.toLowerCase() : E.GEAR[key].name}</b><small>${E.GEAR[key].note}</small>${miniTrack(E.GEAR[key])}</button>`;
-      return card('gear' + S.fight, `<h2>${o.slot === 'atk' ? 'Swap your weapon?' : 'Swap your armour?'}</h2><p>Each space shows what the gear is worth once you have filled up to it.</p><div class="opts">${o.opts.map(k => opt(k)).join('')}${opt(cur, true)}</div>`);
-    }
-    if (S.screen === 'camp') return card('camp', `<h2>A quiet fire</h2><p>One fight left, and it is the big one.</p><button class="go" data-camp="rest">${o.heal ? 'Rest and heal ' + o.heal : 'Rest (you are at full health)'}</button>` + (o.purge ? `<button class="go alt" data-camp="purge">Throw away your ${o.purge} bomb</button>` : ''));
     if (S.screen === 'won' || S.screen === 'lost') {
-      const e = E.ENEMIES[Math.min(S.fight, E.ENEMIES.length - 1)];
-      return card('end', `<h2>${S.screen === 'won' ? 'You beat the ' + e.name : 'The ' + e.name + ' got you'}</h2><p>${S.screen === 'won' ? `With ${S.hp} health to spare.` : `Fight ${S.fight + 1} of ${E.ENEMIES.length}.`}</p>
-        <div class="stats"><div><b>${S.tally.turns}</b>turns</div><div><b>${S.tally.draws}</b>chips drawn</div><div><b>${S.tally.busts}</b>busts</div></div><button class="go" id="again">Start a new run</button>`);
+      const won = S.screen === 'won', name = foeName(), fights = S.path.slice(0, S.at + (won ? 1 : 0)).filter(E.isFight).length;
+      return card('end', `<h2>${won ? 'You beat the ' + name : 'The ' + name + ' got you'}</h2><p>${E.CLASSES[S.cls].name}. ${won ? `${S.hp} health to spare.` : `${E.ACTS[S.path[S.at].act].name}, stop ${S.at + 1} of ${S.path.length}.`}</p>
+        <div class="stats"><div><b>${fights}</b>fights won</div><div><b>${S.tally.turns}</b>turns</div><div><b>${S.tally.draws}</b>chips drawn</div><div><b>${S.tally.busts}</b>busts</div></div><button class="go" id="again">Start a new run</button>`);
     }
     return '';
   }
@@ -730,103 +1350,149 @@ const Engine = (() => {
   function renderAll(arrive) { renderTop(); renderFoe(arrive); renderBoard(); renderLive(); renderSheet(); }
 
   /* ── playing a turn ── */
+  const said = new Set(), once = key => (said.has(key) ? false : (said.add(key), true));   // some news is only worth telling once a turn
+  function castFx(x, n) {   // a spell going off
+    setTimeout(() => {
+      const art = $('art');
+      if (x.dmg) { flash(art, 'hit'); popNum(art, '−' + x.dmg, ''); Sfx.hit(x.dmg); } else if (x.absorbed) popNum(art, 'Blocked', 'd');
+      if (x.heal) { popNum($('meHp'), '+' + x.heal, 'g'); renderLive(); }
+      Sfx.cast();
+    }, n * 150);
+  }
+
   function onDraw() {
     if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S)) return;
-    const ev = E.draw(S, rnd); if (!ev) return;
-    const c = ev.chip;
-    renderBoard(c.id, c.k); renderLive(); fly(c);
-    if (ev.reshuffled) toast('Bag ran dry. Your discards went back in.');
-    if (c.k === 'bomb') { Sfx.bomb(S.bust, S.turnLimit); buzz(ev.bust ? [30, 40, 90] : 16); }
-    else {
-      Sfx.chip(c.k, ev.to); buzz(8);
-      if (ev.doused) { Sfx.douse(); toast(`Doused a ${ev.doused.v} bomb`); }
-      else if (ev.wasted && ev.to === ev.from) toast(`Your ${E.GEAR[S.gear[c.k]].name.toLowerCase()} is full`);
-    }
-    if (ev.bust) bustSeq();
+    const seen = S.seen.length, ev = E.draw(S, rnd); if (!ev) return;
+    const c = ev.chip, art = $('art'), gearName = k => lower(E.GEAR[S.gear[k].key].name);
+    renderBoard(c.id, ev.lane === 'spell' ? null : ev.lane, ev.casts.map(x => x.i)); renderFoe(); renderLive(); fly(c, ev);
+    if (c.k === 'bomb') { Sfx.bomb(S.bust, S.turnLimit); buzz(ev.bust ? [30, 40, 90] : 16); if (ev.coin || ev.flask) Sfx.lucky(); }
+    else if (c.k === 'mana') { Sfx.mana(c.e, ev.filled.length); buzz(8); }
+    else { Sfx.chip(c.k, ev.to); buzz(8); if (ev.el) Sfx.element(ev.el); }
+    ev.casts.forEach(castFx);
+    if (ev.ping) popNum(art, '−' + ev.ping, '');
+    if (ev.turned) Sfx.turnOver();
+    const doused = ev.doused || (ev.casts.find(x => x.doused) || {}).doused;
+    if (doused) Sfx.douse();
+    const prism = S.gear && E.has(S, 'prism') && seen < 3 && S.seen.length >= 3;
+    // One line of news a draw, most surprising first.
+    const news = ev.flask ? 'Flask! That bomb goes back in the bag.'
+      : ev.coin ? 'Lucky coin. That 1 doesn\'t count.'
+      : ev.caught ? `Your ${gearName('def')} caught the bomb.`
+      : prism ? 'Prism! All three elements: 8 damage and 8 block.'
+      : ev.turned ? (ev.poured ? 'The book turns over and your spare mana pours in.' : 'Every spell cast. The book turns over.')
+      : doused ? `Lifted a ${doused.v} bomb out of the bust row.`
+      : ev.spared && once('spare') ? 'No open slot for that. Spare mana waits for the book to turn.'
+      : S.gear && c.k !== 'bomb' && ev.wasted && ev.to === ev.from && once('full' + c.k) ? `Your ${gearName(c.k)} is full.`
+      : ev.reshuffled ? 'Bag ran dry. Your discards went back in.' : '';
+    if (news) toast(news);
+    if (ev.killed) winSeq(); else if (ev.bust) bustSeq();
   }
 
   async function bustSeq() {
-    busy = true; stamp = true; Sfx.bust();
+    busy = true; stamp = 'BUST'; Sfx.bust();
     renderBoard(); renderLive(); flash($('lanes'), 'shake');
     await sleep(900);
-    if (S.rules.bust === 'keep') { uiSheet = 'keep'; renderSheet(); return; }
-    await resolveSeq(null);
+    await resolveSeq();
   }
 
-  async function resolveSeq(keep) {
+  const settle = () => { stamp = ''; told = ''; frozen = null; busy = false; sel.clear(); said.clear(); };
+
+  async function winSeq() {
+    busy = true; told = `The ${foeName()} is down.`; renderLive();
+    const art = $('art'), hp = S.hp;
+    await sleep(300); flash(art, 'gone'); Sfx.win(); await sleep(700);
+    E.winFight(S, rnd); settle(); commit(); renderAll(S.screen === 'fight');
+    if (S.hp > hp) toast(`You catch your breath: +${S.hp - hp} health.`);
+  }
+
+  async function loseSeq() { Sfx.lose(); settle(); commit(); renderAll(); }
+
+  async function resolveSeq() {
     busy = true; uiSheet = null; renderSheet();
-    const art = $('art'), busted = S.busted, e = E.ENEMIES[S.fight];
-    kept = busted ? keep : null;
-    const r = E.resolve(S, keep);
-    told = busted && !keep ? 'Bust. Your gear does nothing this turn.'
-      : r.dealt ? `You hit the ${e.name} for&nbsp;<b class="a">${r.dealt}</b>.${r.absorbed ? ` It blocked ${r.absorbed}.` : ''}`
-      : r.dmg ? `The ${e.name} blocked all ${r.dmg}.` : 'No damage from you this turn.';
+    const art = $('art'), me = $('meHp'), bar = $('meBar').parentNode, busted = S.busted, name = foeName();   // numbers pop on your health, words on the bar
+    frozen = E.payoff(S);
+    const r = E.resolve(S);
+    if (S.spells) told = busted ? `Bust. The backlash burns you for&nbsp;<b class="a">${r.backlash}</b>.` : r.blk ? `You stop behind&nbsp;<b class="d">${r.blk}</b>&nbsp;block.` : 'You stop with no block up.';
+    else told = busted ? 'Bust. Your gear does nothing this turn.'
+      : r.dealt ? `You hit the ${name} for&nbsp;<b class="a">${r.dealt}</b>.${r.absorbed ? ` It blocked ${r.absorbed}.` : ''}${r.heal ? ` You heal ${r.heal}.` : ''}`
+      : r.dmg ? `The ${name} blocked all ${r.dmg}.` : 'No damage from you this turn.';
     renderBoard(); renderFoe(); renderLive();
-    if (r.dmg > 0) {
-      if (r.dealt > 0) { flash(art, 'hit'); Sfx.hit(r.dealt); buzz(20); popNum(art, '−' + r.dealt, ''); }
-      else { Sfx.block(); popNum(art, 'Blocked', 'd'); }
+    if (r.backlash) { Sfx.hurt(); buzz(45); flash($('me'), 'shake'); popNum(me, '−' + r.backlash, ''); await sleep(620); }
+    else if (r.dmg > 0) {
+      if (r.dealt > 0) { flash(art, 'hit'); Sfx.hit(r.dealt); buzz(20); popNum(art, '−' + r.dealt, ''); } else { Sfx.block(); popNum(art, 'Blocked', 'd'); }
+      if (r.heal) { Sfx.heal(); popNum(me, '+' + r.heal, 'g'); }
       await sleep(620);
-    } else await sleep(busted ? 150 : 380);
-    if (r.dead) {
-      flash(art, 'gone'); Sfx.win(); await sleep(700);
-      E.winFight(S, rnd); stamp = false; kept = null; told = ''; busy = false; sel.clear(); commit(); renderAll(S.screen === 'fight'); return;
-    }
+    } else await sleep(busted ? 150 : S.spells ? 240 : 380);
+    if (r.lost) return loseSeq();
+    if (r.dead) return winSeq();
     const a = E.enemyAct(S), drop = a.hex.length ? `drops ${plural(a.hex.length, a.hex[0].v + ' bomb')} in your bag` : '';
     if (a.t === 'atk') {
       flash(art, 'lunge'); await sleep(190);
-      if (a.taken) { Sfx.hurt(); buzz(45); flash($('me'), 'shake'); popNum($('meHp'), '−' + a.taken, ''); } else { Sfx.block(); popNum($('meHp'), 'Blocked', 'd'); }
-      told = (a.taken ? `The ${e.name} hits you for&nbsp;<b class="a">${a.taken}</b>.${a.blocked ? ` You blocked ${a.blocked}.` : ''}` : `You blocked all&nbsp;<b class="d">${a.n}</b>.`) + (drop ? ` It ${drop}.` : '');
-    } else told = a.t === 'wind' ? `The ${e.name} is winding up.` : a.t === 'brace' ? `The ${e.name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${e.name} ${drop}.`;
+      if (a.dodged) { Sfx.block(); popNum(bar, 'Dodged', 'd'); told = `You dodge all&nbsp;<b class="d">${a.n}</b>.`; }
+      else if (a.taken) { Sfx.hurt(); buzz(45); flash($('me'), 'shake'); popNum(me, '−' + a.taken, ''); told = `The ${name} hits you for&nbsp;<b class="a">${a.taken}</b>.${a.blocked ? ` You blocked ${a.blocked}.` : ''}`; }
+      else if (a.n) { Sfx.block(); popNum(bar, 'Blocked', 'd'); told = `You blocked all&nbsp;<b class="d">${a.n}</b>.`; }
+      else told = `The ${name}'s attack is frozen out.`;
+      if (a.riposte) { told += ` Your riposte hits for&nbsp;<b class="a">${a.riposte}</b>.`; setTimeout(() => { flash(art, 'hit'); popNum(art, '−' + a.riposte, ''); Sfx.hit(a.riposte); }, 280); }
+      if (drop) told += ` It ${drop}.`;
+    } else told = a.t === 'wind' ? `The ${name} is winding up.` : a.t === 'brace' ? `The ${name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${name} ${drop}.`;
     if (a.hex.length) Sfx.bomb(2, 7);
-    renderBoard(); renderLive();
+    renderBoard(); renderFoe(); renderLive();
     await sleep(a.t === 'atk' || a.hex.length ? 820 : 520);
-    stamp = false; kept = null; told = '';
-    if (a.dead) { Sfx.lose(); busy = false; commit(); renderAll(); return; }
-    E.endTurn(S); busy = false; commit(); renderAll(); flash($('plan'), 'pop');
+    if (a.dead) return loseSeq();
+    if (a.killed) return winSeq();
+    E.endTurn(S, rnd); settle(); commit(); renderAll(); flash($('plan'), 'pop');
   }
 
-  function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(null); }
+  function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(); }
 
-  /* ── runs, saving, switches ── */
+  /* ── runs and saving ── */
   function commit() { stable = JSON.parse(JSON.stringify(S)); store.set(RUN, stable); }
-  function newRun() {
-    S = E.newRun({ refill: prefs.refill, bust: prefs.stun ? 'stun' : 'keep' });
-    E.startFight(S); sel.clear(); uiSheet = null; busy = false; stamp = false; kept = null; told = '';
+  function newRun(cls) {
+    prefs.cls = cls; store.set(PREFS, prefs);
+    S = E.newRun(cls, rnd); picking = false; uiSheet = null; settle();
     commit(); renderAll(true);
   }
-  const valid = s => s && s.v === 1 && Array.isArray(s.chips) && typeof s.hp === 'number' && s.gear && s.lanes && s.fill && (s.screen !== 'fight' || s.en);
+  const valid = s => s && s.v === 2 && E.CLASSES[s.cls] && Array.isArray(s.chips) && Array.isArray(s.path) && s.path[s.at] && typeof s.hp === 'number' && s.lanes && s.fill && s.en && (s.gear || s.spells);
   function start(data) {
     Object.assign(prefs, store.get(PREFS) || {});
     const saved = (data && data.S) || store.get(RUN);
-    if (!valid(saved)) return newRun();
-    S = saved; S.rules = { refill: prefs.refill, bust: prefs.stun ? 'stun' : 'keep' };
-    stable = JSON.parse(JSON.stringify(S)); renderAll(true);
+    if (valid(saved)) { S = saved; stable = JSON.parse(JSON.stringify(S)); }
+    else { S = E.newRun(E.CLASSES[prefs.cls] ? prefs.cls : 'knight', rnd); picking = true; uiSheet = 'class'; }   // a board to look at behind the class picker
+    renderAll(true);
   }
 
   $('draw').addEventListener('click', onDraw);
   $('stop').addEventListener('click', onStop);
-  $('bagBtn').addEventListener('click', () => { if (uiSheet === 'keep') return; Sfx.tap(); uiSheet = 'bag'; renderSheet(); });
-  $('menuBtn').addEventListener('click', () => { if (uiSheet === 'keep') return; Sfx.tap(); uiSheet = 'menu'; renderSheet(); });
+  const open = name => () => { if (picking) return; Sfx.tap(); uiSheet = name; renderSheet(); };
+  $('kitBtn').addEventListener('click', open('kit'));
+  $('charms').addEventListener('click', open('kit'));
+  $('menuBtn').addEventListener('click', open('menu'));
   $('sheet').addEventListener('click', ev => {
     const t = ev.target.closest('button');
-    if (!t) { if (ev.target === $('sheet') && (uiSheet === 'menu' || uiSheet === 'bag')) { uiSheet = null; renderSheet(); } return; }
-    const d = t.dataset; Sfx.tap();
-    const next = () => { commit(); renderAll(S.screen === 'fight'); };
+    if (!t) { if (ev.target === $('sheet') && uiSheet && !picking) { uiSheet = null; renderSheet(); } return; }
+    const d = t.dataset, pickOf = v => (v === '' ? null : +v); Sfx.tap();
+    const next = () => { sel.clear(); commit(); renderAll(S.screen === 'fight'); };
     if (d.pick != null) {
       const i = +d.pick;
       if (sel.has(i)) sel.delete(i); else { if (sel.size >= S.offer.take) sel.delete(sel.values().next().value); sel.add(i); }
       renderSheet();
-    } else if (t.id === 'take') { E.takeChips(S, [...sel], rnd); sel.clear(); next(); }
-    else if (d.gear != null) { E.takeGear(S, d.gear || null, rnd); next(); }
-    else if (d.camp) { E.camp(S, d.camp, rnd); next(); }
-    else if (d.keep) resolveSeq(d.keep);
-    else if (t.id === 'again') newRun();
+    } else if (t.id === 'take') { E.takeChips(S, [...sel], rnd); next(); }
+    else if (d.fence != null) { E.fence(S, pickOf(d.fence), rnd); next(); }
+    else if (d.chest != null) { E.takeChest(S, pickOf(d.chest), rnd); next(); }
+    else if (d.fork != null) { E.fork(S, +d.fork, rnd); next(); }
+    else if (d.camp) { if (d.camp === 'rest' && S.offer.heal) Sfx.heal(); E.camp(S, d.camp, rnd); next(); }
+    else if (d.smith != null) { E.smith(S, pickOf(d.smith), rnd); next(); }
+    else if (d.ped != null) { E.peddle(S, pickOf(d.ped), rnd); next(); }
+    else if (d.gamble != null) {
+      E.gamble(S, !!d.gamble, rnd);
+      if (d.gamble) { if (S.offer.result.won) Sfx.win(); else { Sfx.bust(); buzz([30, 40, 90]); } }
+      next();
+    } else if (d.next) { E.advance(S, rnd); next(); }
+    else if (d.cls) newRun(d.cls);
+    else if (d.kit) { uiSheet = 'kit'; renderSheet(); }
+    else if (t.id === 'again') { uiSheet = 'class'; renderSheet(); }
     else if (t.id === 'close') { uiSheet = null; renderSheet(); }
-    else if (d.sw) {
-      prefs[d.sw] = !prefs[d.sw]; store.set(PREFS, prefs);
-      S.rules = { refill: prefs.refill, bust: prefs.stun ? 'stun' : 'keep' };
-      renderSheet();
-    }
+    else if (d.sw) { prefs[d.sw] = !prefs[d.sw]; store.set(PREFS, prefs); renderSheet(); }
   });
   addEventListener('keydown', ev => {
     if (ev.repeat || ev.target.closest('button')) return;
