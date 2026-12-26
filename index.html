@@ -92,6 +92,8 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
   font:700 .7rem/1 var(--body);font-style:normal;white-space:nowrap}
 .lh .tg .ico{font-size:.72rem;color:inherit}
 .tg.fire{background:var(--fire)} .tg.frost{background:var(--frost)} .tg.bolt{background:var(--bolt)} .tg.kept{background:var(--def)}
+.tg.lap{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 .09rem var(--ink)}
+.lane.lapped .slot:not(.on){background:color-mix(in srgb,var(--c) 34%,var(--slot))}   /* second time round: the spaces carry the gear's colour */
 .tg.star{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 .09rem var(--ink)}
 .tg.prism{background:linear-gradient(90deg,var(--fire),var(--bolt) 55%,var(--frost))}
 .lane.book .lh>.ico{color:var(--ink)}
@@ -177,7 +179,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .say b{font-weight:700}
 .say .a{color:var(--atk)} .say .d{color:var(--def)}
 #ctl .wrap{display:flex;gap:.7rem;padding-top:.45rem;padding-bottom:calc(.9rem + env(safe-area-inset-bottom))}
-.btn{height:4.5rem;border-radius:1.4rem;font:700 1.9rem/1 var(--display);letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:.6rem;
+.btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;height:4.5rem;border-radius:1.4rem;font:700 1.9rem/1 var(--display);letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:.6rem;
   transition:transform .06s,box-shadow .06s}
 .btn:active:not(:disabled){transform:translateY(.24rem)}
 #stop{flex:0 0 37%;background:var(--paper);box-shadow:0 .3rem 0 var(--ink),inset 0 0 0 .16rem var(--ink)}
@@ -304,42 +306,42 @@ const Engine = (() => {
     bolt:  { name: 'Lightning', atk: '+1 damage for every chip in it.',    def: '+1 block for every chip in it.' },
   };
 
-  /* Gear is a track plus one rule. track[i] is what it is worth with i+1 spaces filled.
+  /* Gear is a track plus one rule. track[i] is what it is worth with i+1 spaces filled; a full track starts another lap (see worth).
      stars are spaces you can stop on exactly: they double the gear (or, for a 'dodge' star, dodge the attack). */
   const GEAR = {
     sword:   { slot: 'atk', name: 'Sword',          track: span(1, 12), text: 'One damage a space. No tricks.' },
-    shiv:    { slot: 'atk', name: 'Shiv',           track: span(1, 9), text: 'One damage a space, and only nine of them.' },
-    dagger:  { slot: 'atk', name: 'Dagger',         track: [2, 4, 6, 8, 9, 10, 11, 12], text: 'Double for the first four spaces.' },
-    hammer:  { slot: 'atk', name: 'Warhammer',      track: [0, 0, 0, 0, 7, 8, 10, 12, 14, 16, 18], text: 'Nothing until space 5. Then it lands.' },
-    rapier:  { slot: 'atk', name: 'Rapier',         track: span(1, 10), stars: [2, 5, 8], text: 'Stop exactly on a diamond to hit twice.' },
+    shiv:    { slot: 'atk', name: 'Shiv',           track: span(1, 12), text: 'One damage a space. No tricks.' },
+    dagger:  { slot: 'atk', name: 'Dagger',         track: [2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16], text: 'Double for the first four spaces.' },
+    hammer:  { slot: 'atk', name: 'Warhammer',      track: [0, 0, 0, 0, 7, 8, 10, 12, 14, 16, 18, 20], text: 'Nothing until space 5. Then it lands.' },
+    rapier:  { slot: 'atk', name: 'Rapier',         track: span(1, 12), stars: [3, 7, 11], text: 'Stop exactly on a diamond to hit twice.' },
     flail:   { slot: 'atk', name: 'Flail',          track: span(1, 12), bombFill: 1, text: 'Every bomb you draw also fills this by 1.' },
-    whip:    { slot: 'atk', name: 'Chain whip',     track: span(1, 10), carry: 0.5, text: 'Starts each turn with half of last turn\'s fill.' },
-    brand:   { slot: 'atk', name: 'Flamebrand',     track: span(1, 11), innate: 'fire', text: 'Always on fire, unless another element lands on it.' },
-    leech:   { slot: 'atk', name: 'Leech blade',    track: span(1, 10), leech: 5, text: 'Heals you 1 for every 5 damage it deals.' },
+    whip:    { slot: 'atk', name: 'Chain whip',     track: span(1, 12), carry: 0.5, carryMax: 6, text: 'Starts each turn with half of last turn\'s fill, up to 6.' },
+    brand:   { slot: 'atk', name: 'Flamebrand',     track: span(1, 12), innate: 'fire', text: 'Always on fire, unless another element lands on it.' },
+    leech:   { slot: 'atk', name: 'Leech blade',    track: span(1, 12), leech: 5, text: 'Heals you 1 for every 5 damage it deals.' },
     shield:  { slot: 'def', name: 'Shield',         track: span(1, 12), text: 'One block a space. No tricks.' },
     cloak:   { slot: 'def', name: 'Cloak',          track: [1, 2, 3, 4, 4, 5, 5, 6], stars: [3, 7], star: 'dodge', text: 'Thin, but stop exactly on a diamond and you dodge the whole attack.' },
-    buckler: { slot: 'def', name: 'Buckler',        track: [2, 4, 6, 8, 9, 10, 11, 12], text: 'Double for the first four spaces.' },
-    plate:   { slot: 'def', name: 'Plate',          track: [0, 0, 0, 6, 8, 10, 12, 14, 16, 18, 20], text: 'Nothing until space 4. Then a wall.' },
-    spiked:  { slot: 'def', name: 'Spiked shield',  track: span(1, 10), spikes: 6, text: 'Block you don\'t need hits back, up to 6.' },
+    buckler: { slot: 'def', name: 'Buckler',        track: [2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16], text: 'Double for the first four spaces.' },
+    plate:   { slot: 'def', name: 'Plate',          track: [0, 0, 0, 6, 8, 10, 12, 14, 16, 18, 20, 22], text: 'Nothing until space 4. Then a wall.' },
+    spiked:  { slot: 'def', name: 'Spiked shield',  track: span(1, 12), spikes: 6, text: 'Block you don\'t need hits back, up to 6.' },
     tower:   { slot: 'def', name: 'Tower shield',   track: span(1, 12), keep: 0.5, text: 'Half your spare block stays for next turn.' },
-    padded:  { slot: 'def', name: 'Padded coat',    track: span(1, 9), limit: 1, text: 'Your bust row is 1 longer.' },
-    rod:     { slot: 'def', name: 'Lightning rod',  track: span(1, 8), catchBomb: true, text: 'Your first bomb each turn lands here instead.' },
-    glacier: { slot: 'def', name: 'Glacier shield', track: span(2, 11), innate: 'frost', text: 'Always frosted, unless another element lands on it.' },
+    padded:  { slot: 'def', name: 'Padded coat',    track: span(1, 12), limit: 1, text: 'Your bust row is 1 longer.' },
+    rod:     { slot: 'def', name: 'Lightning rod',  track: span(1, 12), catchBomb: 1, text: 'Each turn, the first bomb worth 1 lands here instead.' },
+    glacier: { slot: 'def', name: 'Glacier shield', track: span(2, 13), innate: 'frost', text: 'Always frosted, unless another element lands on it.' },
   };
   const STARTERS = ['sword', 'shiv', 'shield', 'cloak'];
 
   const CHARMS = {
     flask:     { name: 'Flask',        text: 'Once a fight, the bomb that would bust you goes back in the bag.' },
-    coin:      { name: 'Lucky coin',   text: 'Your first 1 bomb each turn doesn\'t count.' },
-    whetstone: { name: 'Whetstone',    text: 'Your 2 chips count as 3.' },
-    fuse:      { name: 'Fuse cutter',  text: 'Your 3 bombs count as 2.' },
+    coin:      { name: 'Lucky coin',   text: 'Each turn, the first bomb worth 1 doesn\'t count.' },
+    whetstone: { name: 'Whetstone',    text: 'Every 2 that isn\'t a bomb counts as 3.' },
+    fuse:      { name: 'Fuse cutter',  text: 'Every bomb of 3 or more counts as 2.' },
     hourglass: { name: 'Hourglass',    text: 'On the first turn of a fight your bust row is 2 longer.' },
-    locket:    { name: 'Heart locket', text: '+8 health, now and for the rest of the run.' },
+    locket:    { name: 'Heart locket', text: '+10 health, now and for the rest of the run.' },
     spyglass:  { name: 'Spyglass',     text: 'After every bomb, you see the next chip before you draw it.' },
     alloy:     { name: 'Alloy ring',   text: 'Your gear holds two elements at once.', not: ['wizard'] },
     prism:     { name: 'Prism',        text: 'Draw fire, frost and lightning in one turn for 8 damage and 8 block.', not: ['wizard'] },
     riposte:   { name: 'Riposte ring', text: 'When you block a whole attack, hit back for 5.' },
-    pockets:   { name: 'Deep pockets', text: 'Take one more chip after every fight.' },
+    pockets:   { name: 'Deep pockets', text: 'Take one more chip after every fight.', not: ['rogue'] },
     shrapnel:  { name: 'Shrapnel',     text: 'Every bomb of 2 or more also deals 1 damage when you draw it.' },
   };
 
@@ -348,58 +350,59 @@ const Engine = (() => {
      Mana with nowhere to go waits as spare until then. */
   const SPELLS = {
     firebolt:  { name: 'Firebolt',        need: ['fire', 'fire'], dmg: 4 },
-    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 5 },
+    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 6 },
     spark:     { name: 'Spark',           need: ['bolt'], dmg: 2 },
-    fireball:  { name: 'Fireball',        need: rep(4, 'fire'), dmg: 10 },
-    icewall:   { name: 'Ice wall',        need: rep(4, 'frost'), blk: 14 },
+    fireball:  { name: 'Fireball',        need: rep(4, 'fire'), dmg: 14 },
+    icewall:   { name: 'Ice wall',        need: rep(3, 'frost'), blk: 12 },
     chain:     { name: 'Chain lightning', need: ['bolt', 'bolt'], perCast: 2 },
     steam:     { name: 'Steam burst',     need: ['fire', 'frost'], dmg: 3, blk: 3 },
     frostbite: { name: 'Frostbite',       need: ['frost', 'bolt'], dmg: 2, chill: 4 },
-    dispel:    { name: 'Dispel',          need: ['bolt', 'bolt'], douse: true },
+    dispel:    { name: 'Dispel',          need: ['bolt'], douse: true },
     siphon:    { name: 'Siphon',          need: ['fire', 'bolt'], dmg: 3, heal: 1 },
     prismray:  { name: 'Prismatic ray',   need: ['fire', 'frost', 'bolt'], dmg: 7, blk: 4 },
-    meteor:    { name: 'Meteor',          need: rep(6, 'fire'), dmg: 20 },
-    foresight: { name: 'Foresight',       need: ['bolt'], blk: 2, scout: true },
+    meteor:    { name: 'Meteor',          need: rep(5, 'fire'), dmg: 22 },
+    foresight: { name: 'Foresight',       need: ['bolt'], blk: 3, scout: true },
   };
 
   const POWERS = {
     closer: { name: 'Closer', text: 'Counts double if it is the last chip you draw.' },
-    douse:  { name: 'Douse',  text: 'Lifts your newest bomb out of the bust row.' },
+    douse:  { name: 'Douse',  text: 'Takes 1 off your bust row.' },
     scout:  { name: 'Scout',  text: 'Shows you the next chip in the bag.' },
   };
 
   const Q = [1, 1, 1, 1, 2, 2, 3].map(v => ['bomb', v]);
   const CLASSES = {
     knight: {
-      name: 'Knight', hp: 40, limit: 7, refill: true, bust: 'stun', take: 2, offer: 4, gear: { atk: 'sword', def: 'shield' },
+      name: 'Knight', hp: 46, limit: 7, refill: true, bust: 'stun', take: 2, offer: 4, gear: { atk: 'sword', def: 'shield' },
       bag: Q.concat(rep(6, ['atk', 1]), rep(2, ['atk', 2]), rep(6, ['def', 1]), rep(2, ['def', 2])),
       blurb: 'Two long tracks and a big bag that refills every turn. Take two chips after every fight. A bust wastes the whole turn.',
     },
     rogue: {
-      name: 'Rogue', hp: 36, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 1, gear: { atk: 'shiv', def: 'cloak' },
+      name: 'Rogue', hp: 30, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 2, gear: { atk: 'shiv', def: 'cloak' },
       bag: [1, 1, 1, 2, 2, 3].map(v => ['bomb', v]).concat(rep(5, ['atk', 1]), [['atk', 2], ['atk', 2, 'closer']], rep(4, ['def', 1]), [['def', 2], ['def', 1, 'scout']]),
-      blurb: 'A small bag that does not refill: what you draw stays out until it runs dry. Take two chips and sell one after every fight. Every bomb in your bust row adds 1 to your damage.',
+      blurb: 'A small bag that does not refill: what you draw stays out until it runs dry. Take two chips and sell one after every fight. Every bomb in your bust row adds 2 to your damage.',
     },
     wizard: {
-      name: 'Wizard', hp: 30, limit: 7, refill: true, bust: 'backlash', backlash: 6, take: 2, offer: 4, spells: ['firebolt', 'ward', 'spark'],
+      name: 'Wizard', hp: 34, limit: 7, refill: true, bust: 'backlash', backlash: 6, take: 2, offer: 4, spells: ['firebolt', 'ward', 'spark'],
       bag: Q.concat(rep(5, ['mana', 1, 'fire']), [['mana', 2, 'fire']], rep(5, ['mana', 1, 'frost']), [['mana', 2, 'frost']], rep(3, ['mana', 1, 'bolt'])),
       blurb: 'Spells in place of gear. Mana fills a spell\'s slots and it casts the moment it is full. A bust burns you for 6, but the spells you cast still count.',
     },
   };
 
-  /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers. */
+  /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers.
+     Each act is a clear step up from the one before, and the Ogre is the hardest fight of the run. */
   const ENEMIES = {
-    slime:    { name: 'Slime',    hp: 12, ramp: 1, pattern: [A(5), A(5), B(3)] },
-    bat:      { name: 'Bat',      hp: 16, ramp: 1, pattern: [A(4), A(8), A(4)] },
-    shroom:   { name: 'Sporecap', hp: 20, ramp: 1, pattern: [H([1]), A(7), A(8)] },
-    golem:    { name: 'Golem',    hp: 34, ramp: 2, pattern: [W(), A(15), B(6)] },
-    crab:     { name: 'Crab',     hp: 34, ramp: 1, pattern: [A(8), B(7), A(11)] },
-    wraith:   { name: 'Wraith',   hp: 38, ramp: 2, pattern: [H([1, 1]), A(10), A(14)] },
-    imp:      { name: 'Imp',      hp: 30, ramp: 1, pattern: [A(6, { limit: -1 }), A(6, { limit: -1 }), A(13)] },
-    hag:      { name: 'Hag',      hp: 56, ramp: 2, pattern: [H([2]), A(11), A(9, { limit: -2 }), B(8), A(15)] },
-    drake:    { name: 'Drake',    hp: 52, ramp: 2, pattern: [W(), A(20), A(10)] },
-    sentinel: { name: 'Sentinel', hp: 48, ramp: 1, pattern: [B(10), A(13), A(13)] },
-    ogre:     { name: 'Ogre',     hp: 86, ramp: 2, pattern: [A(9, { limit: -2 }), W(), A(22), B(9, { hex: [2] }), A(13)] },
+    slime:    { name: 'Slime',    hp: 12,  ramp: 1, pattern: [A(5), A(5), B(3)] },
+    bat:      { name: 'Bat',      hp: 16,  ramp: 1, pattern: [A(4), A(8), A(4)] },
+    shroom:   { name: 'Sporecap', hp: 20,  ramp: 1, pattern: [H([1]), A(7), A(8)] },
+    golem:    { name: 'Golem',    hp: 34,  ramp: 2, pattern: [W(), A(15), B(6)] },
+    crab:     { name: 'Crab',     hp: 41,  ramp: 1, pattern: [A(9), B(8), A(13)] },
+    wraith:   { name: 'Wraith',   hp: 46,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)] },
+    imp:      { name: 'Imp',      hp: 36,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)] },
+    hag:      { name: 'Hag',      hp: 62,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)] },
+    drake:    { name: 'Drake',    hp: 78,  ramp: 2, pattern: [W(), A(27), A(14)] },
+    sentinel: { name: 'Sentinel', hp: 72,  ramp: 1, pattern: [B(14), A(18), A(18)] },
+    ogre:     { name: 'Ogre',     hp: 160, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)] },
   };
   const ACTS = [
     { name: 'The meadow', pool: ['slime', 'bat', 'shroom'], end: 'golem' },
@@ -417,7 +420,7 @@ const Engine = (() => {
     [[4, null, 5], [3, null, 2], [3, 'scout', 1], [3, 'douse', 2], [3, 'closer', 3], [3, 'el', 4], [4, 'el', 1]],
   ];
   const MANA = [[[1, 3], [2, 4]], [[2, 5], [3, 2]], [[2, 5], [3, 2]]];
-  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, maxTrack: 14 };
+  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, locket: 10 };
 
   /* ── helpers ── */
   const cls = S => CLASSES[S.cls];
@@ -497,8 +500,15 @@ const Engine = (() => {
     return it;
   }
 
+  /* What a track is worth with `fill` spaces filled. A full track starts another lap: every space past the end is worth 1 more. */
+  function worth(inst, fill) {
+    const t = inst.track, n = t.length;
+    if (fill <= 0) return 0;
+    return fill <= n ? t[fill - 1] : t[n - 1] + fill - n;
+  }
+
   function addGhost(S, k, n, look) {   // spaces filled by something other than a chip from the bag
-    const a = S.fill[k], b = Math.min(S.gear[k].track.length, a + n);
+    const a = S.fill[k], b = a + n;
     if (b > a) { S.lanes[k].push({ id: 'g' + S.nextId++, ghost: true, k: look || k, v: n, a, b }); S.fill[k] = b; }
   }
 
@@ -526,9 +536,10 @@ const Engine = (() => {
     S.en.block -= absorbed; S.en.hp -= dealt;
     return { absorbed, dealt };
   }
-  function douse(S) {
-    if (!S.lanes.bomb.length) return null;
-    const b = S.lanes.bomb.pop(); S.bust -= b.b - b.a; S.discard.push(b);
+  function douse(S) {   // takes one point off the bust row, from the newest bomb in it
+    const b = S.lanes.bomb[S.lanes.bomb.length - 1]; if (!b) return null;
+    b.b--; S.bust--;
+    if (b.b <= b.a) { S.lanes.bomb.pop(); S.discard.push(b); }
     return b;
   }
   function scout(S, rng, ev) {
@@ -566,9 +577,9 @@ const Engine = (() => {
   function drawBomb(S, c, ev, rng) {
     const v = c.v >= 3 && has(S, 'fuse') ? 2 : c.v;
     if (c.v === 1 && has(S, 'coin') && !S.coin) { S.coin = true; ev.coin = true; S.discard.push(c); }
-    else if (S.gear && gdef(S, 'def').catchBomb && !S.caught) {
+    else if (S.gear && !S.caught && c.v <= (gdef(S, 'def').catchBomb || 0)) {   // a lightning rod takes the first small bomb of the turn
       S.caught = true; ev.caught = true; ev.lane = 'def';
-      ev.from = S.fill.def; ev.to = Math.min(S.gear.def.track.length, ev.from + 1);
+      ev.from = S.fill.def; ev.to = ev.from + 1;
       S.fill.def = ev.to; c.a = ev.from; c.b = ev.to; S.lanes.def.push(c);
     } else {
       ev.lane = 'bomb'; ev.from = S.bust; S.bust += v; ev.to = S.bust;
@@ -584,7 +595,7 @@ const Engine = (() => {
 
   function drawGear(S, c, ev, rng) {
     const k = c.k, v = c.v === 2 && has(S, 'whetstone') ? 3 : c.v;
-    ev.lane = k; ev.from = S.fill[k]; ev.to = Math.min(S.gear[k].track.length, ev.from + v); ev.wasted = ev.from + v - ev.to;
+    ev.lane = k; ev.from = S.fill[k]; ev.to = ev.from + v;
     S.fill[k] = ev.to; c.a = ev.from; c.b = ev.to; S.lanes[k].push(c);
     if (c.e) { attune(S, k, c.e); ev.el = c.e; }
     if (c.p === 'douse') ev.doused = douse(S);
@@ -639,7 +650,7 @@ const Engine = (() => {
   /* What one piece of gear is worth at a given fill, and why. */
   function gearOut(S, k, fill) {
     const inst = S.gear[k], g = GEAR[inst.key], notes = [];
-    let v = fill ? inst.track[fill - 1] : 0;
+    let v = worth(inst, fill);
     const star = fill > 0 && inst.stars.includes(fill - 1);
     if (star) notes.push({ t: g.star === 'dodge' ? 'dodge' : 'star' });
     if (star && g.star !== 'dodge') v *= 2;
@@ -658,7 +669,7 @@ const Engine = (() => {
   function payoff(S) {
     if (S.spells) return { fill: S.fill, dmg: 0, blk: S.blk, dodge: false, own: { atk: 0, def: 0 }, notes: { atk: [], def: [] }, closer: null, prism: false };
     const f = { atk: S.fill.atk, def: S.fill.def }, last = lastChip(S); let closer = null;
-    if (last && last.p === 'closer' && last.k !== 'bomb') { const to = Math.min(S.gear[last.k].track.length, f[last.k] + last.v); closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
+    if (last && last.p === 'closer' && last.k !== 'bomb') { const to = f[last.k] + last.v; closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
     const a = gearOut(S, 'atk', f.atk), d = gearOut(S, 'def', f.def);
     let dmg = a.v, blk = d.v + (S.keepBlk || 0);
     if (S.el.def.includes('fire') && d.v) { const n = Math.floor(d.v / 2); dmg += n; d.notes.push({ t: 'burn', n }); }      // fire on armour: half its block also burns
@@ -693,7 +704,7 @@ const Engine = (() => {
       const hit = strike(S, r.dmg); r.absorbed = hit.absorbed; r.dealt = hit.dealt;
       const g = gdef(S, 'atk');
       if (g.leech && r.dealt) { r.heal = Math.min(S.maxHp - S.hp, Math.floor(r.dealt / g.leech)); S.hp += r.heal; }
-      if (g.carry) S.carry = Math.floor(S.fill.atk * g.carry);
+      if (g.carry) S.carry = Math.min(g.carryMax, Math.floor(S.fill.atk * g.carry));
       S.blk = r.blk; S.dodge = r.dodge; S.keepBlk = 0;
     }
     S.last = null; S.done = true;
@@ -755,20 +766,20 @@ const Engine = (() => {
   }
 
   function offerChips(S, rng) {
-    const c = cls(S), act = S.path[S.at].act, opts = [], seen = new Set(); let guard = 0;
+    const c = cls(S), act = S.path[S.at].act, opts = [], seen = new Set(), n = c.offer; let guard = 0;
     if (S.spells) {
       const unknown = learnable(S);
       if (unknown.length && rng() < CFG.spellOdds) opts.push({ spell: pick(unknown, rng) });
       const els = shuffle(['fire', 'frost', 'bolt'], rng);
-      while (opts.length < c.offer && guard++ < 60) {
+      while (opts.length < n && guard++ < 60) {
         const v = weighted(MANA[act], rng)[0], e = rng() < CFG.wildOdds ? 'any' : els[opts.length % 3];
         if (seen.has(e + v)) continue;
         seen.add(e + v); opts.push({ k: 'mana', v, e });
       }
     } else {
       const kinds = rng() < 0.5 ? ['atk', 'def'] : ['def', 'atk'];
-      while (opts.length < c.offer && guard++ < 80) {
-        const k = opts.length < 2 || c.offer % 2 === 0 ? kinds[opts.length % 2] : pick(kinds, rng);
+      while (opts.length < n && guard++ < 80) {
+        const k = opts.length < 2 || n % 2 === 0 ? kinds[opts.length % 2] : pick(kinds, rng);
         const t = weighted(TIERS[act], rng), extra = t[1] === 'el' ? pick(['fire', 'frost', 'bolt'], rng) : t[1];
         if (seen.has(k + t[0] + extra)) continue;
         seen.add(k + t[0] + extra);
@@ -818,7 +829,7 @@ const Engine = (() => {
     for (const key of shuffle(charmsFor(S), rng).slice(0, 3 - opts.length)) opts.push({ kind: 'charm', key });
     S.offer = opts.length ? { type: 'chest', opts } : null;
   }
-  function addCharm(S, key) { S.charms.push(key); if (key === 'locket') { S.maxHp += 8; S.hp += 8; } }
+  function addCharm(S, key) { S.charms.push(key); if (key === 'locket') { S.maxHp += CFG.locket; S.hp += CFG.locket; } }
   function takeChest(S, i, rng) {
     const o = i == null ? null : S.offer.opts[i];
     if (o) { if (o.kind === 'gear') S.gear[GEAR[o.key].slot] = gearInst(o.key); else if (o.kind === 'spell') S.spells.push(spellInst(o.key)); else addCharm(S, o.key); }
@@ -843,7 +854,6 @@ const Engine = (() => {
     if (S.spells) S.spells.forEach((sp, i) => { if (sp.pow < 2) ops.push({ op: 'empower', i }); if (sp.need.length > 2) ops.push({ op: 'quicken', i }); });
     else for (const slot of ['atk', 'def']) {
       const inst = S.gear[slot], n = inst.track.length;
-      if (n + 2 <= CFG.maxTrack) ops.push({ op: 'long', slot });
       ops.push({ op: 'hone', slot });
       const free = span(2, n - 1).filter(i => !inst.stars.includes(i) && inst.track[i] > 0);
       if (free.length) ops.push({ op: 'star', slot, at: pick(free, rng) });
@@ -857,8 +867,7 @@ const Engine = (() => {
       return o.op === 'empower' ? { key: sp.key, need: sp.need.slice(), pow: sp.pow + 0.5 } : { key: sp.key, need: sp.need.slice(0, -1), pow: sp.pow };
     }
     const inst = S.gear[o.slot], t = inst.track.slice(), stars = inst.stars.slice(), n = t.length;
-    if (o.op === 'long') { const step = Math.max(1, t[n - 1] - t[n - 2]); t.push(t[n - 1] + step, t[n - 1] + 2 * step); }
-    else if (o.op === 'hone') for (let j = 0; j < n; j++) { if (t[j] > 0) t[j]++; }
+    if (o.op === 'hone') for (let j = 0; j < n; j++) { if (t[j] > 0) t[j]++; }
     else stars.push(o.at);
     return { key: inst.key, track: t, stars };
   }
@@ -892,7 +901,7 @@ const Engine = (() => {
 
   return { ELEMENTS, GEAR, CHARMS, SPELLS, POWERS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
     newRun, startFight, startTurn, intent, canDraw, draw, lastChip, gearOut, payoff, forecast, resolve, enemyAct, endTurn, winFight,
-    nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, nextFoe, baseLimit, has, isFight, charmsFor };
+    nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, worth, nextFoe, baseLimit, has, isFight, charmsFor };
 })();
 </script>
 <script id="screen">
@@ -1054,8 +1063,13 @@ const Engine = (() => {
   function wouldBust(c) {
     if (S.screen !== 'fight' || S.busted) return false;
     if (c.v === 1 && E.has(S, 'coin') && !S.coin) return false;
-    if (S.gear && E.GEAR[S.gear.def.key].catchBomb && !S.caught) return false;
+    if (S.gear && !S.caught && c.v <= (E.GEAR[S.gear.def.key].catchBomb || 0)) return false;
     return S.bust + bombWorth(c) > S.turnLimit;
+  }
+  // Could the next chip end the turn? (A chip you have been shown is the only one that counts.)
+  function risky() {
+    const pool = S.bag.length ? S.bag : S.discard, seen = S.peek != null ? S.bag.find(c => c.id === S.peek) : null;
+    return seen ? seen.k === 'bomb' && wouldBust(seen) : pool.some(c => c.k === 'bomb' && wouldBust(c));
   }
 
   /* ── what the enemy says it will do ── */
@@ -1148,14 +1162,19 @@ const Engine = (() => {
     return out.join('');
   }
 
+  // A full track starts another lap: the same spaces, counting on from where they left off. Only the lap in play is drawn.
   function gearLane(k, newId, p) {
-    const inst = S.gear[k], g = E.GEAR[inst.key], t = inst.track, n = t.length, fill = S.fill[k], shown = p.fill[k];
+    const inst = S.gear[k], g = E.GEAR[inst.key], n = inst.track.length, fill = S.fill[k], shown = p.fill[k];
+    const lap = fill > 0 ? Math.floor((fill - 1) / n) : 0, base = lap * n, clip = x => Math.max(0, Math.min(n, x - base));
     const off = S.busted, val = off ? 0 : (k === 'atk' ? p.dmg : p.blk), el = S.el[k][S.el[k].length - 1];
-    let h = `<div class="lane ${k}${off ? ' off' : ''}${el && !off ? ' el-' + el : ''}" data-lane="${k}"><div class="lh">${ico(k === 'atk' ? 'sword' : 'shield')}<b>${g.name}</b><span class="tags">${off ? '' : tagsHTML(k, p)}</span>` +
+    let h = `<div class="lane ${k}${off ? ' off' : ''}${el && !off ? ' el-' + el : ''}${lap ? ' lapped' : ''}" data-lane="${k}"><div class="lh">${ico(k === 'atk' ? 'sword' : 'shield')}<b>${g.name}</b><span class="tags">${lap ? `<em class="tg lap">lap ${lap + 1}</em>` : ''}${off ? '' : tagsHTML(k, p)}</span>` +
       `<span class="val" id="val-${k}">${val}<small>${k === 'atk' ? 'damage' : 'block'}</small></span></div><div class="track" style="grid-template-columns:repeat(${Math.max(12, n)},1fr)">`;
-    for (const c of S.lanes[k]) if (c.b > c.a) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.k === 'bomb' ? ' blk' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${c.a + 1}/${c.b + 1}">${c.k === 'bomb' ? `<em class="pw">${ico('burst')}</em>` : c.ghost ? '' : pw(c)}</b>`;
-    if (shown > fill) h += `<b class="pill maybe" style="grid-column:${fill + 1}/${shown + 1}"></b>`;
-    for (let i = 0; i < n; i++) h += `<i class="slot${i < shown ? ' on' : ''}${i === shown - 1 ? ' cur' : ''}${t[i] ? '' : ' dead'}${inst.stars.includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${t[i] || '·'}</span></i>`;
+    for (const c of S.lanes[k]) if (clip(c.b) > clip(c.a)) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.k === 'bomb' ? ' blk' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${clip(c.a) + 1}/${clip(c.b) + 1}">${c.k === 'bomb' ? `<em class="pw">${ico('burst')}</em>` : c.ghost ? '' : pw(c)}</b>`;
+    if (clip(shown) > clip(fill)) h += `<b class="pill maybe" style="grid-column:${clip(fill) + 1}/${clip(shown) + 1}"></b>`;
+    for (let i = 0; i < n; i++) {
+      const at = base + i, v = E.worth(inst, at + 1);
+      h += `<i class="slot${at < shown ? ' on' : ''}${at === shown - 1 ? ' cur' : ''}${v ? '' : ' dead'}${!lap && inst.stars.includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${v || '·'}</span></i>`;
+    }
     return h + `</div><div class="rule">${g.text}</div><div class="left">${leftHTML(k)}</div></div>`;
   }
 
@@ -1190,7 +1209,7 @@ const Engine = (() => {
 
   const FIRST = {
     knight: L => `Red fills your sword. Blue fills your shield. Black fills the bust row: go past ${L} and the turn is wasted.`,
-    rogue: L => `Drawn chips stay out until the bag is empty. Every bomb in the bust row adds 1 damage, but go past ${L} and the turn is wasted.`,
+    rogue: L => `Drawn chips stay out until the bag is empty. Every bomb in the bust row adds ${E.CLASSES.rogue.edge} damage, but go past ${L} and the turn is wasted.`,
     wizard: L => `Mana fills your spells, and a full spell casts at once. Black fills the bust row: go past ${L} and you burn.`,
   };
 
@@ -1263,8 +1282,8 @@ const Engine = (() => {
     if (!o.slot) return wide(at, `${o.op === 'empower' ? 'Empower' : 'Quicken'} ${lower(E.SPELLS[after.key].name)}<span class="need">${needPips(after)}</span>`,
       (o.op === 'empower' ? 'Stronger. It now ' : 'One slot fewer to fill. It still ') + lower(spellText(after)));
     const g = E.GEAR[after.key], name = lower(g.name);
-    const head = o.op === 'long' ? `Lengthen your ${name}` : o.op === 'hone' ? `Hone your ${name}` : `Mark your ${name}`;
-    const text = o.op === 'long' ? 'Two more spaces on the end.' : o.op === 'hone' ? 'Every space is worth 1 more.' : `A diamond on space ${o.at + 1}. Stop exactly there ${g.star === 'dodge' ? 'to dodge the whole attack' : 'and it counts double'}.`;
+    const head = o.op === 'hone' ? `Hone your ${name}` : `Mark your ${name}`;
+    const text = o.op === 'hone' ? 'Every space is worth 1 more.' : `A diamond on space ${o.at + 1}. Stop exactly there ${g.star === 'dodge' ? 'to dodge the whole attack' : 'and it counts double'}.`;
     return wide(at, head, text, miniTrack(after));
   }
 
@@ -1299,10 +1318,12 @@ const Engine = (() => {
       [chip({ k: 'def', v: 2 }), 'Blue chips fill your armour the same way.'],
       [chip({ k: 'bomb', v: 3 }), 'Black chips fill the bust row. Go past the end and the turn is wasted.'],
       [`<em class="mk el bolt">${ico('bolt')}</em>`, 'A fire, frost or lightning chip changes the gear it lands in for the turn. The next one replaces it.'],
+      [`<em class="mk">${ico('diamond')}</em>`, 'A track never runs out. Fill it and it starts another lap, each space worth 1 more.'],
     ];
     if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
     return card('rules', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
-      <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li></ul>
+      <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li>
+      <li><span>Hold Draw to keep drawing while nothing in the bag could bust you. It lets go as soon as there is something to decide.</span></li></ul>
       <button class="go" data-open="pause">Back</button>`);
   }
 
@@ -1401,9 +1422,9 @@ const Engine = (() => {
       : ev.caught ? `Your ${gearName('def')} caught the bomb.`
       : prism ? 'Prism! All three elements: 8 damage and 8 block.'
       : ev.turned ? (ev.poured ? 'The book turns over and your spare mana pours in.' : 'Every spell cast. The book turns over.')
-      : doused ? `Lifted a ${doused.v} bomb out of the bust row.`
+      : doused ? 'Doused. 1 off your bust row.'
+      : S.gear && ev.lane && ev.lane !== 'bomb' && ev.to > S.gear[ev.lane].track.length && Math.floor((ev.to - 1) / S.gear[ev.lane].track.length) > Math.floor((Math.max(ev.from, 1) - 1) / S.gear[ev.lane].track.length) && once('lap' + ev.lane) ? `Your ${gearName(ev.lane)} is full. It goes round again.`
       : ev.spared && once('spare') ? 'No open slot for that. Spare mana waits for the book to turn.'
-      : S.gear && c.k !== 'bomb' && ev.wasted && ev.to === ev.from && once('full' + c.k) ? `Your ${gearName(c.k)} is full.`
       : ev.reshuffled ? 'Bag ran dry. Your discards went back in.' : '';
     if (news) toast(news);
     if (ev.killed) winSeq(); else if (ev.bust) bustSeq();
@@ -1469,6 +1490,17 @@ const Engine = (() => {
 
   function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(); }
 
+  // Hold Draw to keep drawing while nothing in the bag could bust you. It lets go by itself the moment there is something to decide:
+  // a chip that could bust, a kill on offer, or a diamond you are standing on.
+  let holdT = 0, pressed = false, held = false;
+  function freeDraw() {
+    if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S) || risky() || E.forecast(S).kills) return false;
+    if (S.gear) { const p = E.payoff(S); if (p.dodge || p.closer || p.notes.atk.concat(p.notes.def).some(n => n.t === 'star')) return false; }
+    return true;
+  }
+  function holdTick() { if (pressed && freeDraw()) { held = true; onDraw(); holdT = setTimeout(holdTick, 130); } }
+  const letGo = () => { pressed = false; clearTimeout(holdT); };
+
   /* ── runs and saving ── */
   const copy = s => JSON.parse(JSON.stringify(s));
   function commit() { stable = copy(S); store.set(RUN, stable); }
@@ -1487,16 +1519,20 @@ const Engine = (() => {
     renderAll();
   }
   const valid = s => s && s.v === 2 && E.CLASSES[s.cls] && Array.isArray(s.chips) && Array.isArray(s.path) && s.path[s.at] && typeof s.hp === 'number' && s.lanes && s.fill && s.en && (s.gear || s.spells);
+  // A run saved under older rules can be waiting at a smith who offers to lengthen a track. Tracks no longer end, so he hones it.
+  function mend(s) { if (s.offer && s.offer.type === 'smith') s.offer.opts.forEach(o => { if (o.op === 'long') o.op = 'hone'; }); return s; }
   function start(data) {
     Object.assign(prefs, store.get(PREFS) || {});
     const handed = data && data.S, saved = handed || store.get(RUN);
-    if (valid(saved)) { S = saved; stable = copy(S); if (handed ? data.home : prefs.home) { picking = true; uiSheet = 'class'; } }
+    if (valid(saved)) { S = mend(saved); stable = copy(S); if (handed ? data.home : prefs.home) { picking = true; uiSheet = 'class'; } }
     else { S = E.newRun(E.CLASSES[prefs.cls] ? prefs.cls : 'knight', rnd); picking = true; uiSheet = 'class'; }   // a board to look at behind the class picker
     renderAll(true);
     if (!picking) pickUp();
   }
 
-  $('draw').addEventListener('click', onDraw);
+  $('draw').addEventListener('click', () => { if (held) held = false; else onDraw(); });   // the click that ends a hold is not a draw
+  $('draw').addEventListener('pointerdown', () => { pressed = true; held = false; clearTimeout(holdT); holdT = setTimeout(holdTick, 380); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $('draw').addEventListener(type, letGo);
   $('stop').addEventListener('click', onStop);
   const open = name => () => { if (picking) return; Sfx.tap(); uiSheet = name; renderSheet(); };
   $('kitBtn').addEventListener('click', open('kit'));

@@ -1,7 +1,7 @@
 // Taps through whole runs in a real browser and checks what is on screen against the engine after every tap.
 //
 //   npm i --no-save playwright && npx playwright install chromium
-//   node test/play.js            two runs with each class, then leaving a run and coming back to it
+//   node test/play.js            two runs with each class, then leaving a run and coming back to it, then holding Draw
 //   RUNS=5 node test/play.js     more of them
 //
 // PLAYWRIGHT=/path/to/playwright and CHROME=/path/to/chrome point it at existing installs.
@@ -28,9 +28,11 @@ const mismatches = () => {
     } else {
       if (!S.busted && num('val-atk') !== p.dmg) out.push(`damage shows ${text('val-atk')}, engine says ${p.dmg}`);
       if (!S.busted && num('val-def') !== p.blk) out.push(`block shows ${text('val-def')}, engine says ${p.blk}`);
-      for (const k of ['atk', 'def']) {
-        if (count(`[data-lane="${k}"] .pill:not(.maybe)`) !== S.lanes[k].filter(c => c.b > c.a).length) out.push(`chips in the ${k} track`);
-        if (count(`[data-lane="${k}"] .slot.on`) !== p.fill[k]) out.push(`spaces lit in the ${k} track`);
+      for (const k of ['atk', 'def']) {   // a full track starts another lap, and only the lap in play is drawn
+        const n = S.gear[k].track.length, lap = S.fill[k] > 0 ? Math.floor((S.fill[k] - 1) / n) : 0, clip = x => Math.max(0, Math.min(n, x - lap * n));
+        if (count(`[data-lane="${k}"] .pill:not(.maybe)`) !== S.lanes[k].filter(c => clip(c.b) > clip(c.a)).length) out.push(`chips in the ${k} track`);
+        if (count(`[data-lane="${k}"] .slot.on`) !== clip(p.fill[k])) out.push(`spaces lit in the ${k} track`);
+        if (!!document.querySelector(`[data-lane="${k}"] .tg.lap`) !== lap > 0) out.push(`lap label on the ${k} track`);
       }
     }
   }
@@ -98,6 +100,15 @@ const view = theta => {
   await page.reload(); await page.waitForFunction(() => window.__grabbag && window.__grabbag.state());
   if (await state() !== left) wrong.push('a reload mid-turn did not come back to the same state');
   console.log('leaving and coming back: checked');
+
+  // Holding Draw keeps drawing while nothing could bust, and lets go by itself before a chip that could.
+  await page.evaluate(() => { __grabbag.newRun('knight'); const S = __grabbag.state(); S.en.hp = S.en.maxHp = 500; __grabbag.render(); });   // a fresh turn against something that will not die mid-hold
+  const box = await page.locator('#draw').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(5000);
+  const held = await page.evaluate(() => { const S = __grabbag.state(); return { drawn: S.lanes.atk.length + S.lanes.def.length + S.lanes.bomb.length, busted: S.busted, risky: S.bag.some(c => c.k === 'bomb' && S.bust + c.v > S.turnLimit) }; });
+  await page.mouse.up();
+  if (held.drawn < 4 || held.busted || !held.risky) wrong.push(`holding Draw: drew ${held.drawn}, busted ${held.busted}, stopped at a risky chip ${held.risky}`);
+  console.log('holding Draw: checked');
   await browser.close();
   console.log(wrong.length ? `\n${wrong.length} mismatches:\n  ${wrong.slice(0, 20).join('\n  ')}` : '\nScreen and engine agreed after every tap.');
   if (errors.length) console.log(`${errors.length} page errors:\n  ${errors.slice(0, 10).join('\n  ')}`);
