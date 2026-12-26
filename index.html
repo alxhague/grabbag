@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grab Bag</title>
-<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler and a gambler in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
+<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler, a gambler and markets in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Block and damage you did not need fill a purse, and its gold buys chips, charms and a thinner bag at the market. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +15,7 @@
   --field:#FFCB3D; --card:#FFDD7C; --slot:#F0AE18; --ink:#1C1B22; --paper:#FFF7E0;
   --atk:#E5383B; --def:#2456D6; --bomb:#1C1B22;
   --fire:#EE6100; --frost:#0B9CC7; --bolt:#7B3FE4;   /* the three elements: on chips as a badge, on gear as an outline */
-  --heal:#178A3F;
+  --heal:#178A3F; --gold:#8A5A00;
   --display:"DynaPuff","Fredoka","Trebuchet MS",system-ui,sans-serif;
   --body:"Fredoka","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
@@ -29,13 +29,13 @@ body{background:var(--field);color:var(--ink);font-family:var(--body);font-weigh
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:.18rem solid var(--def);outline-offset:.15rem}
 .wrap{width:100%;max-width:26rem;margin:0 auto;padding:0 1rem}
-#app{height:100%;display:grid;grid-template-rows:minmax(12rem,1fr) auto auto auto}
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(11rem,1fr) auto auto auto;overflow:hidden}   /* a shake or a stamp must not widen the page */
 .ico{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:-.12em}
 
 /* ── their side ─────────────────────────────────────────── */
 #foe{--panel:#B9E28C;--body:#3F9C46;--on:var(--ink);background:var(--panel);color:var(--on);border-radius:0 0 1.7rem 1.7rem;
   min-height:0;display:flex;transition:background .35s}
-#foe .wrap{display:flex;flex-direction:column;min-height:0;padding-top:env(safe-area-inset-top);padding-bottom:.9rem}
+#foe .wrap{display:flex;flex-direction:column;min-height:0;min-width:0;padding-top:env(safe-area-inset-top);padding-bottom:.9rem}
 .top{display:flex;align-items:center;gap:.5rem;height:2.7rem;flex:none;--claude-height:1.9rem;--claude-radius:1rem;--claude-color:var(--on);--claude-background:transparent;--claude-font-family:var(--body)}
 .pips{display:flex;gap:.27rem;align-items:center;margin-right:auto;min-width:0;overflow:hidden;white-space:nowrap;padding:.34rem .3rem}
 .pips i{width:.44rem;height:.44rem;border-radius:50%;background:currentColor;opacity:.28;flex:none}
@@ -48,6 +48,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .tool{flex:none;height:1.9rem;padding:0 .75rem;border-radius:1rem;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:.3rem;
   background:color-mix(in srgb,var(--on) 12%,transparent)}
 .tool:active{transform:scale(.95)}
+.gp{display:inline-flex;align-items:center;gap:.2rem;font-weight:700;white-space:nowrap} .gp .ico{font-size:.95em}
 .art{flex:1;min-height:0;display:grid;place-items:center;position:relative}
 .art svg{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-height:13rem;overflow:visible}
 .art svg .b{fill:var(--body)} .art svg .d{fill:color-mix(in srgb,var(--body) 72%,#000)} .art svg .l{fill:color-mix(in srgb,var(--body) 55%,#fff)}
@@ -80,7 +81,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 @keyframes pop{from{transform:scale(.4)}}
 
 /* ── your board ─────────────────────────────────────────── */
-#board .wrap{display:grid;gap:.42rem;padding-top:.6rem;position:relative}
+#board .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:.42rem;padding-top:.6rem;position:relative}
 .lane{background:var(--card);border-radius:1rem;padding:.5rem .6rem .5rem;--c:var(--atk);transition:opacity .2s,filter .2s}
 .lane.def,.lane.book{--c:var(--def)} .lane.bust{--c:var(--bomb)}
 .lane.el-fire{box-shadow:inset 0 0 0 .17rem var(--fire)} .lane.el-frost{box-shadow:inset 0 0 0 .17rem var(--frost)} .lane.el-bolt{box-shadow:inset 0 0 0 .17rem var(--bolt)}
@@ -155,6 +156,14 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .tok .chip{font-size:.8rem}
 .tok.hot .chip{box-shadow:0 0 0 .14em var(--card),0 0 0 .3em var(--atk);animation:hot .7s ease-in-out infinite alternate}
 @keyframes hot{to{box-shadow:0 0 0 .14em var(--card),0 0 0 .42em var(--atk)}}
+/* the purse: one line. A coin is solid once earned, striped if stopping now would earn it, and part-filled on the way */
+.lane.purse{--c:var(--gold);padding-top:.34rem;padding-bottom:.34rem}
+.lane.purse .lh .tags{justify-content:flex-end;margin-right:.3rem}
+.tg.per{background:none;color:var(--ink);opacity:.7;padding:0;font-weight:600}
+.coins{display:flex;align-items:center;gap:.15rem;flex:none;margin-left:.15rem}
+.coin{flex:none;width:.86rem;height:.86rem;border-radius:50%;background:conic-gradient(var(--gold) var(--p,0%),var(--slot) 0);box-shadow:inset 0 0 0 .1rem color-mix(in srgb,var(--gold) 55%,transparent)}
+.coin.on{background:var(--gold);box-shadow:inset 0 0 0 .1rem var(--gold),inset 0 0 0 .19rem color-mix(in srgb,#fff 45%,var(--gold))}
+.coin.maybe{background:repeating-linear-gradient(-55deg,var(--gold) 0 .18rem,color-mix(in srgb,var(--gold) 45%,#fff) 0 .36rem);box-shadow:inset 0 0 0 .1rem var(--gold)}
 /* the Wizard's spellbook: one row a spell, one pip a slot */
 .spell{display:flex;align-items:center;gap:.4rem;height:1.9rem;padding:0 .3rem 0 .55rem;margin-top:.26rem;border-radius:.75rem;background:color-mix(in srgb,var(--slot) 50%,transparent);transition:opacity .2s}
 .spell b{font:700 .92rem/1 var(--display);white-space:nowrap}
@@ -179,12 +188,24 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-.5rem)}40%{transform:translateX(.45rem)}60%{transform:translateX(-.3rem)}80%{transform:translateX(.2rem)}}
 
+/* a short screen, or a crowded board (see fitBoard): the board keeps the numbers and drops the reminders, which are all in the kit */
+@media (max-height:640px){
+  .rule .lg,.lane.bust .rule{display:none}
+  .lane{padding-top:.4rem;padding-bottom:.4rem}
+  .btn{height:3.9rem}
+}
+.tight .rule .lg,.tight .lane.bust .rule{display:none}
+.tighter .rule{display:none}
+.tighter .lane{padding-top:.36rem;padding-bottom:.36rem}
+.tighter .say{min-height:1.1em}
+
 /* ── you, and the two buttons ───────────────────────────── */
 #you .wrap{padding-top:.55rem}
 .me{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.9rem}
 .me .bar{flex:1;margin:0;background:color-mix(in srgb,var(--ink) 16%,transparent);--on:var(--ink);height:.9rem;border-radius:.45rem}
 .me .bar i.ghost{left:auto}
 .me b{font:700 1.15rem/1 var(--display)}
+.me .gp{color:var(--gold);font:700 1.05rem/1 var(--display);margin-left:.3rem}   /* the gold you carry */
 .charms{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.42rem;width:100%;text-align:left}
 .charms:empty{display:none}
 .charm{font:600 .7rem/1 var(--body);padding:.24rem .5rem;border-radius:.7rem;background:var(--ink);color:var(--paper)}
@@ -231,6 +252,10 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .opt.wide b{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .5rem}
 .opt.wide b em{font:600 .72rem var(--body);font-style:normal;opacity:.7}
 .opt.flat{background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:none}   /* shown, not chosen */
+.opt:disabled{opacity:.45;cursor:default}
+.opt.wide b .price{margin-left:auto;font:700 .9rem var(--display);opacity:1;color:var(--gold)} .opt.wide b .price.sold{color:inherit;opacity:.6}
+.opt.chipopt{grid-template-columns:auto 1fr;gap:.1rem .6rem} .opt.chipopt b{grid-column:2} .opt.chipopt small{grid-column:2}
+.card .gp{color:var(--gold)}
 .opt.tile{grid-template-columns:1fr;justify-items:center;text-align:center;min-height:0;padding:.7rem .3rem .6rem;gap:.35rem}
 .opt.tile .chip{grid-row:auto}
 .opts.one{grid-template-columns:1fr} .opts.three{grid-template-columns:repeat(3,1fr)}
@@ -288,7 +313,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
   </div></section>
   <section id="board"><div class="wrap" id="lanes"></div></section>
   <section id="you"><div class="wrap">
-    <div class="me" id="me"><span id="meName">You</span><div class="bar"><i id="meBar"></i><i class="ghost" id="meGhost"></i></div><b id="meHp"></b></div>
+    <div class="me" id="me"><span id="meName">You</span><div class="bar"><i id="meBar"></i><i class="ghost" id="meGhost"></i></div><b id="meHp"></b><span id="gold"></span></div>
     <button class="charms" id="charms" type="button" aria-label="Your charms"></button>
     <p class="say" id="say"></p>
   </div></section>
@@ -373,7 +398,7 @@ const Engine = (() => {
      A spell with `echo` carries a diamond: if it is the last spell you cast before you stop, it goes off a second time. */
   const SPELLS = {
     firebolt:  { name: 'Firebolt',        need: ['fire', 'fire'], dmg: 4, echo: true },
-    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 6, echo: true },
+    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 6 },
     spark:     { name: 'Spark',           need: ['bolt'], dmg: 2 },
     fireball:  { name: 'Fireball',        need: rep(4, 'fire'), dmg: 14, echo: true },
     icewall:   { name: 'Ice wall',        need: rep(3, 'frost'), blk: 12, echo: true },
@@ -406,7 +431,7 @@ const Engine = (() => {
       blurb: 'A small bag that does not refill: what you draw stays out until it runs dry. Take two chips and sell one after every fight. Every bomb in your bust row adds 2 to your damage.',
     },
     wizard: {
-      name: 'Wizard', hp: 34, limit: 7, refill: true, bust: 'backlash', backlash: 6, take: 2, offer: 4, spells: ['firebolt', 'ward', 'spark'],
+      name: 'Wizard', hp: 30, limit: 7, refill: true, bust: 'backlash', backlash: 6, take: 2, offer: 4, spells: ['firebolt', 'ward', 'spark'],
       bag: Q.concat(rep(5, ['mana', 1, 'fire']), [['mana', 2, 'fire']], rep(5, ['mana', 1, 'frost']), [['mana', 2, 'frost']], rep(3, ['mana', 1, 'bolt'])),
       blurb: 'Spells in place of gear. Mana fills a spell\'s slots and it casts the moment it is full. A bust burns you for 6, but the spells you cast still count.',
     },
@@ -443,7 +468,9 @@ const Engine = (() => {
     [[4, null, 5], [3, null, 2], [3, 'scout', 1], [3, 'douse', 2], [3, 'closer', 3], [3, 'el', 4], [4, 'el', 1]],
   ];
   const MANA = [[[1, 3], [2, 4]], [[2, 5], [3, 2]], [[2, 5], [3, 2]]];
-  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, locket: 10, star: 2, echo: 1 };   // star: what a diamond multiplies gear by; echo: how much of a spell goes off again
+  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, locket: 10, star: 2, echo: 1,   // star: what a diamond multiplies gear by; echo: how much of a spell goes off again
+    purse: 8, purseCost: 5,                                           // the most coins one fight can pay; a coin costs this fraction of the enemy's health in leftovers
+    cut: 4, cutStep: 2, patch: 8, patchPrice: 6, charmPrice: 15, spellPrice: 8 };   // market prices; each chip thrown out in one visit costs cutStep more than the last
 
   /* ── helpers ── */
   const cls = S => CLASSES[S.cls];
@@ -494,7 +521,7 @@ const Engine = (() => {
   function newRun(clsKey, rng) {
     const c = CLASSES[clsKey];
     const S = { v: 2, cls: clsKey, hp: c.hp, maxHp: c.hp, chips: [], nextId: 1, charms: [], gear: null, spells: null,
-      path: [], at: 0, screen: 'fight', queue: [], offer: null, tally: { turns: 0, draws: 0, busts: 0 } };
+      path: [], at: 0, screen: 'fight', queue: [], offer: null, gold: 0, purse: 0, tally: { turns: 0, draws: 0, busts: 0, gold: 0 } };
     for (const [k, v, extra] of c.bag) S.chips.push(mk(S, k, v, extra));
     if (c.gear) S.gear = { atk: gearInst(c.gear.atk), def: gearInst(c.gear.def) };
     if (c.spells) S.spells = c.spells.map(spellInst);
@@ -515,6 +542,7 @@ const Engine = (() => {
     S.bag = S.chips.map(copy); S.discard = [];
     S.turn = 0; S.peek = null; S.keepBlk = 0; S.carry = 0; S.used = {}; S.offer = null;
     S.spent = { atk: [], def: [], spells: [] };   // marks and echoes used up this fight
+    S.purse = 0; S.loot = 0;                       // what you didn't need this fight, in points
     S.screen = 'fight';
     startTurn(S, rng);
   }
@@ -544,7 +572,7 @@ const Engine = (() => {
   function startTurn(S, rng) {
     S.turn++; S.tally.turns++;
     S.lanes = emptyLanes(); S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.dodge = false; S.done = false;
-    S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.echo = []; S.en.chill = 0;
+    S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.echo = []; S.spared = false; S.en.chill = 0;
     const it = intent(S);
     S.en.block = it.t === 'brace' ? it.n : 0;
     S.limit = baseLimit(S);
@@ -560,10 +588,20 @@ const Engine = (() => {
 
   const canDraw = S => S.screen === 'fight' && !S.busted && !S.done && S.en.hp > 0 && (S.bag.length > 0 || S.discard.length > 0);
 
+  /* The purse is a third cauldron. What you didn't need fills it: damage past the killing blow, and block nothing hit.
+     Every `cost` points is a coin, and the coins are yours when the enemy dies. Bigger enemies take more filling. */
+  const coinCost = S => Math.max(2, Math.round(foe(S).hp / CFG.purseCost));
+  function purse(S, extra) {
+    const cost = coinCost(S), pts = S.purse + (extra || 0), coins = Math.min(CFG.purse, Math.floor(pts / cost));
+    return { pts, cost, coins, max: CFG.purse, into: coins >= CFG.purse ? 0 : pts % cost };
+  }
+
   function strike(S, dmg) {
-    const absorbed = Math.min(S.en.block, dmg), dealt = Math.min(S.en.hp, dmg - absorbed);
+    const was = S.en.hp, absorbed = Math.min(S.en.block, dmg), dealt = Math.min(S.en.hp, dmg - absorbed);
     S.en.block -= absorbed; S.en.hp -= dealt;
-    return { absorbed, dealt };
+    const over = was > 0 && S.en.hp <= 0 ? dmg - absorbed - dealt : 0;   // damage past the killing blow goes in the purse
+    S.purse += over;
+    return { absorbed, dealt, over };
   }
   function douse(S) {   // takes one point off the bust row, from the newest bomb in it
     const b = S.lanes.bomb[S.lanes.bomb.length - 1]; if (!b) return null;
@@ -741,8 +779,9 @@ const Engine = (() => {
     let dmg = p.dmg, spikes = 0;
     if (S.gear && gdef(S, 'def').spikes) { spikes = Math.min(gdef(S, 'def').spikes, Math.max(0, p.blk - incoming)); dmg += spikes; }
     const dealt = Math.max(0, Math.min(S.en.hp, dmg - S.en.block)), kills = dealt >= S.en.hp && S.en.hp > 0;
+    const left = kills ? dmg - S.en.block - S.en.hp + p.blk : p.dodge ? p.blk : Math.max(0, p.blk - incoming);   // what you would not need
     return { dmg, blk: p.blk, spikes, dealt, kills, incoming, dodge: p.dodge, taken: kills || p.dodge ? 0 : Math.max(0, incoming - p.blk),
-      heal: Math.min(S.maxHp - S.hp, p.heal), drop: p.drop, mark: p.mark, echo: p.echo };
+      heal: Math.min(S.maxHp - S.hp, p.heal), drop: p.drop, mark: p.mark, echo: p.echo, left, coins: purse(S, left).coins - purse(S).coins };
   }
 
   /* Your turn ends. Gear goes off (spells already have). A bust stuns you, or burns a Wizard. */
@@ -784,7 +823,7 @@ const Engine = (() => {
   }
 
   function enemyAct(S) {
-    const it = intent(S), r = { t: it.t, n: 0, blocked: 0, taken: 0, hex: [], dodged: false, riposte: 0, killed: false, dead: false };
+    const it = intent(S), r = { t: it.t, n: 0, blocked: 0, taken: 0, hex: [], dodged: false, riposte: 0, spare: 0, killed: false, dead: false };
     let spare = S.blk;
     if (it.t === 'atk') {
       r.n = Math.max(0, it.n - (S.en.chill || 0));
@@ -794,6 +833,7 @@ const Engine = (() => {
     }
     const keep = S.gear && !S.busted ? gdef(S, 'def').keep : 0;
     S.keepBlk = keep ? Math.floor(spare * keep) : 0;
+    r.spare = spare; S.purse += spare; S.spared = true;   // block nothing hit goes in the purse
     const hx = it.t === 'hex' ? it.v : it.hex;
     if (hx) for (const v of hx) { const c = { id: S.nextId++, k: 'bomb', v, temp: true }; S.bag.push(c); r.hex.push(c); }
     if (S.hp <= 0) { S.hp = 0; r.dead = true; S.screen = 'lost'; }
@@ -810,12 +850,15 @@ const Engine = (() => {
   /* ── between fights ── */
   function winFight(S, rng) {
     const node = S.path[S.at];
+    // the enemy never got to swing at the block you had up: that is spare too. Then the purse pays out.
+    if (!S.spared) S.purse += S.done || S.spells ? S.blk : S.busted ? 0 : payoff(S).blk;
+    S.loot = purse(S).coins; S.gold += S.loot; S.tally.gold += S.loot; S.purse = 0;
     S.lanes = emptyLanes(); S.bag = []; S.discard = []; S.peek = null;
     S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.keepBlk = 0; S.done = false;
     S.el = { atk: [], def: [] }; S.limit = baseLimit(S); S.turnLimit = S.limit; S.spent = { atk: [], def: [], spells: [] };
     if (S.spells) { S.book = freshBook(S); S.count = S.spells.map(() => 0); S.spare = noSpare(); S.echo = []; }
     if (node.t === 'boss') { S.screen = 'won'; S.offer = null; return; }
-    if (node.t === 'mini') { S.hp = Math.min(S.maxHp, S.hp + CFG.miniHeal); S.queue = ['chest', 'chips']; } else S.queue = ['chips'];
+    if (node.t === 'mini') { S.hp = Math.min(S.maxHp, S.hp + CFG.miniHeal); S.queue = ['chest', 'chips', 'market']; } else S.queue = ['chips'];
     nextStop(S, rng);
   }
 
@@ -823,7 +866,7 @@ const Engine = (() => {
     S.offer = null;
     const step = S.queue.shift();
     if (!step) return advance(S, rng);
-    if (step === 'chips') offerChips(S, rng); else if (step === 'fence') offerFence(S); else if (step === 'chest') offerChest(S, rng);
+    if (step === 'chips') offerChips(S, rng); else if (step === 'fence') offerFence(S); else if (step === 'chest') offerChest(S, rng); else if (step === 'market') offerMarket(S, rng);
     if (!S.offer) return nextStop(S, rng);
     S.screen = S.offer.type;
   }
@@ -836,6 +879,11 @@ const Engine = (() => {
     S.screen = S.offer.type;
   }
 
+  function rollChip(k, act, rng) {
+    const t = weighted(TIERS[act], rng), extra = t[1] === 'el' ? pick(['fire', 'frost', 'bolt'], rng) : t[1], o = { k, v: t[0] };
+    if (extra) { if (ELEMENTS[extra]) o.e = extra; else o.p = extra; }
+    return o;
+  }
   function offerChips(S, rng) {
     const c = cls(S), act = S.path[S.at].act, opts = [], seen = new Set(), n = c.offer; let guard = 0;
     if (S.spells) {
@@ -850,12 +898,9 @@ const Engine = (() => {
     } else {
       const kinds = rng() < 0.5 ? ['atk', 'def'] : ['def', 'atk'];
       while (opts.length < n && guard++ < 80) {
-        const k = opts.length < 2 || n % 2 === 0 ? kinds[opts.length % 2] : pick(kinds, rng);
-        const t = weighted(TIERS[act], rng), extra = t[1] === 'el' ? pick(['fire', 'frost', 'bolt'], rng) : t[1];
-        if (seen.has(k + t[0] + extra)) continue;
-        seen.add(k + t[0] + extra);
-        const o = { k, v: t[0] }; if (extra) { if (ELEMENTS[extra]) o.e = extra; else o.p = extra; }
-        opts.push(o);
+        const o = rollChip(opts.length < 2 || n % 2 === 0 ? kinds[opts.length % 2] : pick(kinds, rng), act, rng), key = o.k + o.v + (o.e || o.p);
+        if (seen.has(key)) continue;
+        seen.add(key); opts.push(o);
       }
     }
     S.offer = { type: 'chips', opts, take: Math.min(opts.length, c.take + (has(S, 'pockets') ? 1 : 0)) };
@@ -871,20 +916,53 @@ const Engine = (() => {
   }
 
   /* The Rogue sells one chip after every fight, so the bag stays small. Bombs can't be sold. */
-  function offerFence(S) {
+  function chipGroups(S) {   // the chips you could part with, identical ones together
     const groups = [];
     for (const c of S.chips) {
       if (c.k === 'bomb') continue;
       const g = groups.find(x => x.k === c.k && x.v === c.v && x.p === c.p && x.e === c.e);
       if (g) g.n++; else groups.push({ k: c.k, v: c.v, p: c.p, e: c.e, n: 1 });
     }
-    groups.sort((a, b) => a.v - b.v || (a.k < b.k ? -1 : 1));
+    return groups.sort((a, b) => a.v - b.v || (a.k < b.k ? -1 : 1));
+  }
+  function dropChip(S, g) { const at = S.chips.findIndex(c => c.k === g.k && c.v === g.v && c.p === g.p && c.e === g.e); if (at >= 0) S.chips.splice(at, 1); return at >= 0; }
+  function offerFence(S) {
+    const groups = chipGroups(S);
     S.offer = groups.length > 1 ? { type: 'fence', groups } : null;
   }
-  function fence(S, i, rng) {
+  function fence(S, i, rng) {   // the fence pays the chip's number in gold
     const g = i == null ? null : S.offer.groups[i];
-    if (g) { const at = S.chips.findIndex(c => c.k === g.k && c.v === g.v && c.p === g.p && c.e === g.e); if (at >= 0) S.chips.splice(at, 1); }
+    if (g && dropChip(S, g)) { S.gold += g.v; S.tally.gold += g.v; }
     nextStop(S, rng);
+  }
+
+  /* The market: after each mini-boss, and at the last camp before the boss. Buy as much as your gold allows. */
+  const chipPrice = o => (o.k === 'mana' ? 2 + o.v + (o.e === 'any' ? 2 : 0) : 1 + o.v + (o.p ? 2 : 0) + (o.e ? 1 : 0));
+  function offerMarket(S, rng) {
+    const act = Math.min(2, S.path[S.at].act + 1), items = [], seen = new Set(); let guard = 0;   // its chips are a tier ahead of the free ones
+    items.push({ kind: 'cut', price: CFG.cut });
+    items.push({ kind: 'patch', n: CFG.patch, price: CFG.patchPrice });
+    const els = shuffle(['fire', 'frost', 'bolt'], rng), kinds = shuffle(['atk', 'def'], rng);
+    while (seen.size < 3 && guard++ < 60) {
+      const o = S.spells ? { k: 'mana', v: weighted(MANA[act], rng)[0], e: rng() < CFG.wildOdds * 2 ? 'any' : els[seen.size % 3] } : rollChip(kinds[seen.size % 2], act, rng), key = o.k + o.v + (o.e || o.p);
+      if (seen.has(key)) continue;
+      seen.add(key); items.push({ kind: 'chip', chip: o, price: chipPrice(o) });
+    }
+    if (S.spells) { const sp = learnable(S); if (sp.length) items.push({ kind: 'spell', key: pick(sp, rng), price: CFG.spellPrice }); }
+    const charms = charmsFor(S); if (charms.length) items.push({ kind: 'charm', key: pick(charms, rng), price: CFG.charmPrice });
+    S.offer = { type: 'market', items };
+  }
+  /* Buy item i. Throwing a chip out needs `g`, an entry from chipGroups. True if the sale went through. */
+  function buy(S, i, g) {
+    const it = S.offer && S.offer.type === 'market' ? S.offer.items[i] : null;
+    if (!it || it.sold || S.gold < it.price) return false;
+    if (it.kind === 'cut') { if (!g || chipGroups(S).length < 2 || !dropChip(S, g)) return false; S.gold -= it.price; it.price += CFG.cutStep; return true; }
+    if (it.kind === 'patch') { if (S.hp >= S.maxHp) return false; S.hp = Math.min(S.maxHp, S.hp + it.n); }
+    else if (it.kind === 'chip') S.chips.push(mk(S, it.chip.k, it.chip.v, it.chip.e || it.chip.p));
+    else if (it.kind === 'spell') S.spells.push(spellInst(it.key));
+    else addCharm(S, it.key);
+    S.gold -= it.price; it.sold = true;
+    return true;
   }
 
   function offerChest(S, rng) {
@@ -901,6 +979,7 @@ const Engine = (() => {
     S.offer = opts.length ? { type: 'chest', opts } : null;
   }
   function addCharm(S, key) { S.charms.push(key); if (key === 'locket') { S.maxHp += CFG.locket; S.hp += CFG.locket; } }
+  const leaveMarket = (S, rng) => nextStop(S, rng);
   function takeChest(S, i, rng) {
     const o = i == null ? null : S.offer.opts[i];
     if (o) { if (o.kind === 'gear') S.gear[GEAR[o.key].slot] = gearInst(o.key); else if (o.kind === 'spell') S.spells.push(spellInst(o.key)); else addCharm(S, o.key); }
@@ -917,6 +996,7 @@ const Engine = (() => {
     if (choice === 'defuse') { const b = S.chips.filter(c => c.k === 'bomb').sort((x, y) => y.v - x.v)[0]; if (b && b.v > 1) b.v--; }   // the biggest bomb shrinks by 1
     else if (choice === 'sharpen') for (const o of S.offer.sharpen) { const c = S.chips.find(x => x.id === o.id); if (c) c.v++; }
     else S.hp = Math.min(S.maxHp, S.hp + CFG.campHeal);
+    if (S.path[S.at].t === 'camp') { S.queue = ['market']; return nextStop(S, rng); }   // the last camp before the boss has a market beside it
     advance(S, rng);
   }
 
@@ -975,7 +1055,7 @@ const Engine = (() => {
   return { ELEMENTS, MARKS, GEAR, CHARMS, SPELLS, POWERS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
     newRun, startFight, startTurn, intent, canDraw, draw, lastChip, gearOut, payoff, forecast, resolve, enemyAct, endTurn, winFight,
     nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, worth, nextFoe, baseLimit, has, isFight, charmsFor,
-    gearInst, marksOf, markAt, liveMark, echoes, echoOut };
+    gearInst, marksOf, markAt, liveMark, echoes, echoOut, purse, coinCost, chipGroups, chipPrice, buy, leaveMarket };
 })();
 </script>
 <script id="screen">
@@ -995,7 +1075,7 @@ const Engine = (() => {
   // S is the run on screen and `stable` is the copy last saved. `frozen` holds the numbers on show while a turn plays out.
   // `picking` means you are at the start screen, with no run in play. `epoch` goes up whenever the run in play changes,
   // so a turn that is still playing out for the old one can tell and give up. `armed` is the class waiting for a second tap.
-  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = '', told = '', frozen = null, picking = false, epoch = 0, armed = '';
+  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = '', told = '', frozen = null, picking = false, epoch = 0, armed = '', cutting = 0;   // cutting: which market item is the chip-thrower
   const sel = new Set();
 
   /* ── looks ── */
@@ -1015,6 +1095,7 @@ const Engine = (() => {
     heart: '<path d="M12 21C5.5 15.6 2 12.2 2 8.2a5.2 5.2 0 0 1 10-1.9 5.2 5.2 0 0 1 10 1.9c0 4-3.5 7.4-10 12.8z"/>',
     book: '<path d="M3 4.5C6 3.5 9 3.8 11 5.5v15c-2-1.7-5-2-8-1zM21 4.5c-3-1-6-.7-8 1v15c2-1.7 5-2 8-1z"/>',
     lap: '<path d="M12 4.4V1l5.2 4.6L12 10.2V6.9a5.1 5.1 0 1 0 5.1 5.1h2.5A7.6 7.6 0 1 1 12 4.4z"/>',
+    coin: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.4a6.6 6.6 0 1 1 0 13.2 6.6 6.6 0 0 1 0-13.2zm0 2.2a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z"/>',
   };
   const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const EL = { fire: 'flame', frost: 'snow', bolt: 'bolt', any: 'spark' };
@@ -1028,7 +1109,7 @@ const Engine = (() => {
   // One short line under a track: what its marks are for.
   function legend(inst) {
     const types = [...new Set(inst.marks.map(m => m.t))]; if (!types.length) return '';
-    return 'Stop on ' + types.map((t, i) => `${i ? 'on ' : ''}<em class="mk m-${t}">${ico(MARK[t])}</em> to ${markWord(t, inst.key)}`).join(', ') + (E.GEAR[inst.key].lasting ? '.' : ', once a fight.');
+    return '<span class="lg">Stop on ' + types.map((t, i) => `${i ? 'on ' : ''}<em class="mk m-${t}">${ico(MARK[t])}</em> to ${markWord(t, inst.key)}`).join(', ') + (E.GEAR[inst.key].lasting ? '.' : ', once a fight.') + '</span>';
   }
   const elName = e => (e === 'any' ? 'Wild' : E.ELEMENTS[e].name);
   const eyes = (x1, x2, y, r) => [x1, x2].map(x => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="k" cx="${x + (x < 60 ? 1.5 : -1.5)}" cy="${y + 1.5}" r="${(r * .46).toFixed(1)}"/>`).join('');
@@ -1094,6 +1175,7 @@ const Engine = (() => {
       heal() { tone(523, .12, 'sine', .09); tone(784, .18, 'sine', .09, 0, .09); },
       win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .1, 0, i * .08)); },
       lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .24, 'triangle', .1, 0, i * .14)); },
+      coin() { tone(1319, .07, 'square', .05); tone(1976, .16, 'square', .05, 0, .06); },
     };
   })();
   const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no haptics here */ } };
@@ -1108,6 +1190,7 @@ const Engine = (() => {
   const flash = (el, cls) => { el.classList.remove('in', 'hit', 'lunge', 'gone', 'pop', 'bump', 'shake'); void el.offsetWidth; el.classList.add(cls); };
   const plural = (n, w) => (n === 1 ? `a ${w}` : `${['zero', 'one', 'two', 'three', 'four'][n] || n} ${w}s`);
   const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+  const gold = n => `<span class="gp">${ico('coin')}${n}</span>`;   // an amount of gold
   let toastT = 0;
   function toast(text) {   // sits over the enemy's picture, clear of everything you need to read
     const t = $('toast'), r = $('art').getBoundingClientRect();
@@ -1201,6 +1284,7 @@ const Engine = (() => {
   /* ── drawing the screen ── */
   function renderTop() {
     const done = S.screen === 'won';
+    $('gold').innerHTML = gold(S.gold || 0);
     $('pips').innerHTML = S.path.map((n, i) => `<i class="${n.t === 'boss' ? 'b' : n.t === 'mini' ? 'm' : E.isFight(n) ? 'f' : 'i'}${done || i < S.at ? ' done' : i === S.at ? ' now' : ''}"></i>`).join('');
   }
 
@@ -1293,10 +1377,26 @@ const Engine = (() => {
     return h + `</div><div class="rule">${rule}</div><div class="left">${leftHTML('bomb')}</div></div>`;
   }
 
+  // The purse: a third cauldron, for what you didn't need. One line: the coins this enemy has given up so far,
+  // the ones stopping now would add (striped), and how far along the next one is.
+  function purseLane() {
+    const on = S.screen === 'fight', pu = E.purse(S), f = on && !told && !S.busted ? E.forecast(S) : null, after = f ? E.purse(S, f.left) : pu;
+    let h = `<div class="lane purse" data-lane="purse"><div class="lh">${ico('coin')}<b>Purse</b><span class="coins">`;
+    for (let i = 0; i < pu.max; i++) h += `<i class="coin${i < pu.coins ? ' on' : i < after.coins ? ' maybe' : ''}"${i === after.coins && after.into ? ` style="--p:${Math.round(100 * after.into / pu.cost)}%"` : ''}></i>`;
+    return h + `</span><span class="tags"><em class="tg per">${pu.cost} a coin</em></span><span class="val" id="val-purse">${pu.coins}<small>gold</small></span></div></div>`;
+  }
+
   function renderBoard(newId, bumpLane, casts) {
     const p = frozen || E.payoff(S);
-    $('lanes').innerHTML = (S.spells ? bookLane(casts, p) : gearLane('atk', newId, p) + gearLane('def', newId, p)) + bustLane(newId) + (stamp ? `<div class="stamp"><b>${stamp}</b></div>` : '');
+    $('lanes').innerHTML = (S.spells ? bookLane(casts, p) : gearLane('atk', newId, p) + gearLane('def', newId, p)) + bustLane(newId) + purseLane() + (stamp ? `<div class="stamp"><b>${stamp}</b></div>` : '');
     if (bumpLane) { const v = $('val-' + bumpLane); if (v) v.classList.add('bump'); }
+    fitBoard();
+  }
+  // A crowded board must still fit the screen: drop the reminders first (they are all in the kit), then every rule line.
+  function fitBoard() {
+    const b = document.body, over = () => document.documentElement.scrollHeight > innerHeight + 1;
+    b.classList.remove('tight', 'tighter');
+    if (over()) { b.classList.add('tight'); if (over()) b.classList.add('tighter'); }
   }
 
   const FIRST = {
@@ -1336,6 +1436,7 @@ const Engine = (() => {
     const peek = on && S.peek != null ? S.bag.find(c => c.id === S.peek) : null;
     $('drawSub').innerHTML = !on ? '' : peek ? `Next up ${small(peek)}` : dry ? (S.discard.length ? 'Bag is dry. Next draw refills it' : 'Bag is empty')
       : `${S.bag.length} in the bag` + (!E.CLASSES[S.cls].refill && S.discard.length ? ` · ${S.discard.length} used` : '');
+    fitBoard();
   }
 
   /* ── sheets ── */
@@ -1382,12 +1483,34 @@ const Engine = (() => {
     return wide(at, head, text, miniTrack(after));
   }
 
+  // One thing for sale. Sold, or dearer than your gold: shown, but not for tapping.
+  function marketItem(it, i) {
+    const dead = it.sold || S.gold < it.price || (it.kind === 'patch' && S.hp >= S.maxHp) || (it.kind === 'cut' && E.chipGroups(S).length < 2);
+    const at = `data-buy="${i}"${dead ? ' disabled' : ''}`, tag = `<em class="price${it.sold ? ' sold' : ''}">${it.sold ? 'Sold' : gold(it.price)}</em>`;
+    if (it.kind === 'cut') return wide(at, `Throw out a chip${tag}`, 'One chip leaves your bag for good. Bombs stay. Each one after this costs more.');
+    if (it.kind === 'patch') return wide(at, `Patch up${tag}`, S.hp >= S.maxHp ? 'You are at full health already.' : `Heal ${Math.min(it.n, S.maxHp - S.hp)}. You are on ${S.hp} of ${S.maxHp}.`);
+    if (it.kind === 'chip') return `<button class="opt wide chipopt" ${at}>${chip(it.chip, true)}<b>${chipTitle(it.chip)}${tag}</b><small>${chipText(it.chip)}</small></button>`;
+    if (it.kind === 'spell') return spellOpt(at, freshSpell(it.key), `new spell</em>${tag}<em>`, bookSums(it.key));
+    return wide(at, `${E.CHARMS[it.key].name}<em>charm</em>${tag}`, E.CHARMS[it.key].text);
+  }
+  function marketHTML() {
+    const o = S.offer, id = S.screen + S.at;
+    if (uiSheet === 'cut') {
+      const it = o.items[cutting];
+      return card(id + 'cut', `<h2>Throw out which?</h2><p>${gold(it.price)} and it is gone for good.</p><div class="opts three">` +
+        E.chipGroups(S).map((g, i) => `<button class="opt tile" data-cut="${i}">${chip(g, true)}<small>${g.n > 1 ? 'one of ' + g.n : 'your only one'}</small></button>`).join('') +
+        '</div><button class="go alt" data-open="">Back</button>');
+    }
+    return card(id, `<h2>The market</h2><p>You have ${gold(S.gold)}. Buy what you like. After it: the ${foeName()}.</p><div class="opts one">` + o.items.map(marketItem).join('') +
+      `</div><button class="go" data-leave="1">Move on</button>${links}`);
+  }
+
   function kitHTML() {
     const c = E.CLASSES[S.cls], row = (k, name) => { const cs = S.chips.filter(x => x.k === k); return cs.length ? `<div class="rowx"><b>${name} (${cs.length})</b>${tally(cs)}</div>` : ''; };
     const extra = S.screen === 'fight' ? S.bag.concat(S.discard, S.lanes.bomb).filter(x => x.temp) : [];
     const pows = [...new Set(S.chips.map(x => x.p).filter(Boolean))];
     const els = S.gear && (S.chips.some(x => x.e) || ['atk', 'def'].some(k => E.GEAR[S.gear[k].key].innate)) ? ['fire', 'frost', 'bolt'] : [];
-    return card('kit', `<h2>Your kit</h2><p>${c.name}. ${S.hp} of ${S.maxHp} health. Bust row of ${E.baseLimit(S)}.</p><div class="opts one">` +
+    return card('kit', `<h2>Your kit</h2><p>${c.name}. ${S.hp} of ${S.maxHp} health. Bust row of ${E.baseLimit(S)}. ${gold(S.gold || 0)} gold.</p><div class="opts one">` +
       (S.gear ? gearOpt('', S.gear.atk) + gearOpt('', S.gear.def) : S.spells.map(sp => spellOpt('', sp, sp.pow > 1 ? 'empowered' : '')).join('')) +
       S.charms.map(k => wide('', `${E.CHARMS[k].name}<em>charm</em>`, E.CHARMS[k].text)).join('') + '</div>' + (S.spells ? `<p>${bookSums()}</p>` : '') +
       `<div class="rows">${row('atk', 'Attack')}${row('def', 'Shield')}${row('mana', 'Mana')}${row('bomb', 'Bombs')}` +
@@ -1417,6 +1540,7 @@ const Engine = (() => {
       [`<em class="mk">${ico('diamond')}</em>`, 'Some spaces are marked. Stop exactly on one and it pays out, once a fight: the line under the track says what.'],
     ];
     if (S.spells) how.push([`<em class="mk">${ico('diamond')}</em>`, 'A spell with a diamond goes off again if it is the last spell you cast before you stop. Once a fight for each.']);
+    how.push([`<em class="mk">${ico('coin')}</em>`, 'What you don\'t need fills the purse: block nothing hit, and damage past the killing blow. Its coins are yours when the enemy dies, to spend at a market.']);
     if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
     return card('rules', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
       <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li>
@@ -1436,13 +1560,15 @@ const Engine = (() => {
         }).join('') + '</div>' + (picking ? '' : '<button class="go alt" id="close">Back</button>'));
     }
     if (uiSheet === 'pause') return pauseHTML();
+    if (uiSheet === 'cut' && S.screen === 'market') return marketHTML();
     if (uiSheet === 'rules') return rulesHTML();
     if (uiSheet === 'kit') return kitHTML();
     const o = S.offer, id = S.screen + S.at;
     if (S.screen === 'chips') return card(id, `<h2>Pick ${o.take} for your bag</h2><p>${S.spells ? 'Mana and spells stay' : 'They stay in'} for the rest of the run.${E.CLASSES[S.cls].fence ? ' Then you sell one chip.' : ''}</p><div class="opts">` +
       o.opts.map((c, i) => { const at = `data-pick="${i}" aria-pressed="${sel.has(i)}"`; return c.spell ? spellOpt(at, freshSpell(c.spell), 'new spell', bookSums(c.spell)) : `<button class="opt" ${at}>${chip(c, true)}<b>${chipTitle(c)}</b><small>${chipText(c)}</small></button>`; }).join('') +
       `</div><button class="go" id="take">${sel.size ? 'Take ' + sel.size : 'Skip'}</button>${links}`);
-    if (S.screen === 'fence') return card(id, '<h2>Sell one chip</h2><p>A light bag comes round faster. Bombs can\'t be sold.</p><div class="opts three">' +
+    if (S.screen === 'market') return marketHTML();
+    if (S.screen === 'fence') return card(id, '<h2>Sell one chip</h2><p>A light bag comes round faster, and the fence pays the chip\'s number in gold. Bombs can\'t be sold.</p><div class="opts three">' +
       o.groups.map((g, i) => `<button class="opt tile" data-fence="${i}">${chip(g, true)}<small>${g.n > 1 ? 'one of ' + g.n : 'your only one'}</small></button>`).join('') +
       `</div><button class="go alt" data-fence="">Keep them all</button>${links}`);
     if (S.screen === 'chest') return card(id, `<h2>The ${E.ENEMIES[S.path[S.at].foe].name}'s hoard</h2><p>Take one thing.${S.gear ? ' New gear replaces what you carry.' : ''}</p><div class="opts one">` +
@@ -1458,7 +1584,7 @@ const Engine = (() => {
       };
       return card(id, `<h2>The road splits</h2><p>Pick a stop. After it: the ${foeName()}.</p><div class="opts one">` + o.opts.map((t, i) => wide(`data-fork="${i}"`, STOP[t][0], STOP[t][1])).join('') + `</div>${links}`);
     }
-    if (S.screen === 'camp') return card(id, `<h2>A quiet fire</h2><p>Do one thing. After it: the ${foeName()}.</p><div class="opts one">` +
+    if (S.screen === 'camp') return card(id, `<h2>A quiet fire</h2><p>Do one thing. After it: ${S.path[S.at].t === 'camp' ? 'a market, then ' : ''}the ${foeName()}.</p><div class="opts one">` +
       wide('data-camp="rest"', 'Rest', o.heal ? `Heal ${o.heal}. You are on ${S.hp} of ${S.maxHp}.` : 'You are at full health already.') +
       (o.defuse ? wide('data-camp="defuse"', 'Defuse', `Your ${o.defuse} bomb becomes a ${o.defuse - 1}, for good.`, `<span class="swap">${chip({ k: 'bomb', v: o.defuse })}→${chip({ k: 'bomb', v: o.defuse - 1 })}</span>`) : '') +
       (o.sharpen.length ? wide('data-camp="sharpen"', 'Sharpen', 'Your two lowest chips go up by 1, for good.', `<span class="swap">${o.sharpen.map(c => `${chip(c, true)}→${chip(Object.assign({}, c, { v: c.v + 1 }), true)}`).join('&emsp;')}</span>`) : '') +
@@ -1475,7 +1601,7 @@ const Engine = (() => {
     if (S.screen === 'won' || S.screen === 'lost') {
       const won = S.screen === 'won', name = foeName(), fights = S.path.slice(0, S.at + (won ? 1 : 0)).filter(E.isFight).length;
       return card('end', `<h2>${won ? 'You beat the ' + name : 'The ' + name + ' got you'}</h2><p>${E.CLASSES[S.cls].name}. ${won ? `${S.hp} health to spare.` : `${E.ACTS[S.path[S.at].act].name}, stop ${S.at + 1} of ${S.path.length}.`}</p>
-        <div class="stats"><div><b>${fights}</b>fights won</div><div><b>${S.tally.turns}</b>turns</div><div><b>${S.tally.draws}</b>chips drawn</div><div><b>${S.tally.busts}</b>busts</div></div><button class="go" id="again">Start a new run</button>`);
+        <div class="stats"><div><b>${fights}</b>fights won</div><div><b>${S.tally.turns}</b>turns</div><div><b>${S.tally.draws}</b>chips drawn</div><div><b>${S.tally.busts}</b>busts</div><div><b>${S.tally.gold || 0}</b>gold found</div></div><button class="go" id="again">Start a new run</button>`);
     }
     return '';
   }
@@ -1552,7 +1678,8 @@ const Engine = (() => {
     await sleep(300); if (run !== epoch) return;
     flash(art, 'gone'); Sfx.win(); await sleep(700); if (run !== epoch) return;
     E.winFight(S, rnd); settle(); commit(); renderAll(S.screen === 'fight');
-    if (S.hp > hp) toast(`You catch your breath: +${S.hp - hp} health.`);
+    if (S.loot) Sfx.coin();
+    if (S.hp > hp || S.loot) toast([S.hp > hp ? `You catch your breath: +${S.hp - hp} health.` : '', S.loot ? `Its purse pays ${S.loot} gold.` : ''].filter(Boolean).join(' '));
   }
 
   async function loseSeq() { Sfx.lose(); settle(); commit(); renderAll(); }
@@ -1588,6 +1715,7 @@ const Engine = (() => {
       if (a.riposte) { told += ` Your riposte hits for&nbsp;<b class="a">${a.riposte}</b>.`; setTimeout(() => { flash(art, 'hit'); popNum(art, '−' + a.riposte, ''); Sfx.hit(a.riposte); }, 280); }
       if (drop) told += ` It ${drop}.`;
     } else told = a.t === 'wind' ? `The ${name} is winding up.` : a.t === 'brace' ? `The ${name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${name} ${drop}.`;
+    if (a.spare) told += ` ${a.spare} spare block goes in the purse.`;
     if (a.hex.length) Sfx.bomb(2, 7);
     renderBoard(); renderFoe(); renderLive();
     await sleep(a.t === 'atk' || a.hex.length ? 820 : 520); if (run !== epoch) return;
@@ -1643,6 +1771,8 @@ const Engine = (() => {
     }
     if (!s.spent) s.spent = { atk: [], def: [], spells: [] };
     if (!s.echo) s.echo = [];
+    if (typeof s.gold !== 'number') { s.gold = 0; s.purse = 0; s.loot = 0; }   // from before there was gold
+    if (typeof s.tally.gold !== 'number') s.tally.gold = 0;
     return s;
   }
   function start(data) {
@@ -1678,6 +1808,12 @@ const Engine = (() => {
     else if (d.camp) { if (d.camp === 'rest' && S.offer.heal) Sfx.heal(); E.camp(S, d.camp, rnd); next(); }
     else if (d.smith != null) { E.smith(S, pickOf(d.smith), rnd); next(); }
     else if (d.ped != null) { E.peddle(S, pickOf(d.ped), rnd); next(); }
+    else if (d.buy != null) {
+      const i = +d.buy;
+      if (S.offer.items[i].kind === 'cut') { cutting = i; uiSheet = 'cut'; renderSheet(); }
+      else if (E.buy(S, i)) { Sfx.coin(); commit(); renderAll(); }
+    } else if (d.cut != null) { if (E.buy(S, cutting, E.chipGroups(S)[+d.cut])) Sfx.coin(); uiSheet = null; commit(); renderAll(); }
+    else if (d.leave) { E.leaveMarket(S, rnd); next(); }
     else if (d.gamble != null) {
       E.gamble(S, !!d.gamble, rnd);
       if (d.gamble) { if (S.offer.result.won) Sfx.win(); else { Sfx.bust(); buzz([30, 40, 90]); } }
@@ -1686,7 +1822,7 @@ const Engine = (() => {
     else if (d.cls) { if (picking && resumable() && armed !== d.cls) { armed = d.cls; renderSheet(); } else newRun(d.cls); }   // replacing a saved run takes a second tap
     else if (t.id === 'resume') resumeRun();
     else if (t.id === 'exit') exitRun();
-    else if (d.open) { uiSheet = d.open; renderSheet(); }
+    else if (d.open != null) { uiSheet = d.open || null; renderSheet(); }
     else if (d.kit) { uiSheet = 'kit'; renderSheet(); }
     else if (t.id === 'again') { uiSheet = 'class'; renderSheet(); }
     else if (t.id === 'close') { uiSheet = null; renderSheet(); }

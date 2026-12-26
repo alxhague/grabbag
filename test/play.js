@@ -14,12 +14,15 @@ const mismatches = () => {
   const S = __grabbag.state(), E = Engine, out = [], text = id => document.getElementById(id).textContent, num = id => parseInt(text(id), 10);
   const count = sel => document.querySelectorAll(sel).length;
   if (num('meHp') !== S.hp) out.push(`health shows ${text('meHp')}, engine says ${S.hp}`);
+  if (num('gold') !== S.gold) out.push(`gold shows ${text('gold')}, engine says ${S.gold}`);
   if (S.screen === 'fight') {
     const p = E.payoff(S);
     if (num('foeHp') !== S.en.hp) out.push(`enemy health shows ${text('foeHp')}, engine says ${S.en.hp}`);
     if (num('val-bomb') !== S.bust) out.push(`bust row shows ${text('val-bomb')}, engine says ${S.bust}`);
     if (count('[data-lane="bomb"] .pill') !== S.lanes.bomb.length) out.push('bombs in the bust row');
     if (count('#charms .charm') !== S.charms.length) out.push('charms');
+    const purse = E.purse(S);   // the coins this enemy has given up so far
+    if (count('.lane.purse .coins .coin.on') !== purse.coins || num('val-purse') !== purse.coins) out.push(`purse shows ${count('.lane.purse .coins .coin.on')} coins, engine says ${purse.coins}`);
     if (S.spells) {
       const lit = S.spells.reduce((a, sp, i) => a + (S.book[i].done ? sp.need.length : S.book[i].got.filter(Boolean).length), 0);
       if (num('val-def') !== S.blk) out.push(`block shows ${text('val-def')}, engine says ${S.blk}`);
@@ -49,6 +52,7 @@ const mismatches = () => {
   }
   if (document.getElementById('sheet').classList.contains('on') !== (S.screen !== 'fight')) out.push(`sheet is wrong for screen ${S.screen}`);
   if (document.documentElement.scrollHeight > innerHeight + 1) out.push('page is taller than the screen');
+  if (innerWidth > visualViewport.width + 1) out.push('page is laid out wider than the screen');
   return out;
 };
 
@@ -95,7 +99,18 @@ const view = theta => {
         else if (s.screen === 'smith') await page.click(`[data-smith="${any(o.opts.length)}"]`);
         else if (s.screen === 'peddler') await page.click(`[data-ped="${any(o.opts.length)}"]`);
         else if (s.screen === 'gamble') await page.click(o.result ? '[data-next]' : '[data-gamble="1"]');
-        else { wrong.push(`${where}: no idea what to tap`); break; }
+        else if (s.screen === 'market') {   // buy up to three things it can afford, then move on
+          for (let n = 0; n < 3; n++) {
+            const can = await page.$$eval('[data-buy]:not([disabled])', els => els.map(e => +e.dataset.buy)); if (!can.length) break;
+            const before = await page.evaluate(() => __grabbag.state().gold);
+            await page.click(`[data-buy="${can[any(can.length)]}"]`);
+            const tiles = await page.$$eval('[data-cut]', els => els.length); if (tiles) await page.click(`[data-cut="${any(tiles)}"]`);   // throwing a chip out asks which
+            const after = await page.evaluate(() => __grabbag.state().gold);
+            if (!(after < before)) wrong.push(`${where}: bought something and gold went from ${before} to ${after}`);
+            await check(where + ' after buying');
+          }
+          await page.click('[data-leave]');
+        } else { wrong.push(`${where}: no idea what to tap`); break; }
       }
     }
     console.log(`${cls}: ${ends.join(', ')}`);
@@ -114,12 +129,22 @@ const view = theta => {
   console.log('leaving and coming back: checked');
 
   // Holding Draw keeps drawing while nothing could bust, and lets go by itself before a chip that could.
-  await page.evaluate(() => { __grabbag.newRun('knight'); const S = __grabbag.state(); S.en.hp = S.en.maxHp = 500; __grabbag.render(); });   // a fresh turn against something that will not die mid-hold
+  // A fresh turn against something that will not die mid-hold, with the marks taken off: landing on one stops a hold too.
+  await page.evaluate(() => { __grabbag.newRun('knight'); const S = __grabbag.state(); S.en.hp = S.en.maxHp = 500; S.gear.atk.marks = []; S.gear.def.marks = []; __grabbag.render(); });
   const box = await page.locator('#draw').boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(5000);
   const held = await page.evaluate(() => { const S = __grabbag.state(); return { drawn: S.lanes.atk.length + S.lanes.def.length + S.lanes.bomb.length, busted: S.busted, risky: S.bag.some(c => c.k === 'bomb' && S.bust + c.v > S.turnLimit) }; });
   await page.mouse.up();
   if (held.drawn < 4 || held.busted || !held.risky) wrong.push(`holding Draw: drew ${held.drawn}, busted ${held.busted}, stopped at a risky chip ${held.risky}`);
+  // With a bag of nothing but red 1s, the only thing to stop a hold is the sword's diamond.
+  await page.evaluate(() => {
+    __grabbag.newRun('knight'); const S = __grabbag.state();
+    S.chips = S.chips.filter(c => c.k === 'atk' && c.v === 1); while (S.chips.length < 12) S.chips.push({ id: S.nextId++, k: 'atk', v: 1 });
+    Engine.startFight(S, Math.random); S.en.hp = S.en.maxHp = 500; __grabbag.render(true);
+  });
+  await page.mouse.down(); await page.waitForTimeout(2600); await page.mouse.up();
+  const landed = await page.evaluate(() => [__grabbag.state().fill.atk, Engine.marksOf('sword')[0].at + 1]);
+  if (landed[0] !== landed[1]) wrong.push(`holding Draw: went on to space ${landed[0]} when the diamond is on ${landed[1]}`);
   console.log('holding Draw: checked');
   await browser.close();
   console.log(wrong.length ? `\n${wrong.length} mismatches:\n  ${wrong.slice(0, 20).join('\n  ')}` : '\nScreen and engine agreed after every tap.');

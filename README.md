@@ -12,6 +12,7 @@ The whole game is `index.html`. Open it in a browser and play: no build step, no
 - When you stop, your weapon hits for the number in its last filled space, your armour blocks the same way, and then the enemy does what it said it would.
 - A track never runs out. Fill it and it starts another lap, with every space worth 1 more than the one before.
 - Some spaces are marked. Stop exactly on one and it pays out: a diamond doubles the gear, a heart heals, a drop shrinks a bomb. Each mark works once a fight.
+- What you don't need fills the purse: block that nothing hit, and damage past the killing blow. Its coins are yours when the enemy dies, and a market takes them.
 - Hold **Draw** to keep drawing while nothing left in the bag could bust you. It lets go when there is something to decide: a chip that could bust you, a mark you have just landed on, a closer, or a killing blow.
 - The run saves itself after every chip, so you can leave at any point. **Pause**, then **Save and exit**, goes back to the start screen, where you can continue the run or start another in its place.
 
@@ -22,9 +23,10 @@ Thirteen stops in three acts. Nine of them are fights: each act has two ordinary
 | Stop | What happens |
 | --- | --- |
 | Fight | Win and you add chips to your bag. |
-| Mini-boss | Win and you heal 6, open a chest and take one thing from it, then add chips. The chest holds a weapon, an armour and a charm, or spells and charms for the Wizard. |
+| Mini-boss | Win and you heal 6, open a chest and take one thing from it, add chips, then visit a market. The chest holds a weapon, an armour and a charm, or spells and charms for the Wizard. |
 | Fork | Once an act. Choose one of two stops drawn from the four below. |
-| Camp | Rest (heal 12), defuse (your biggest bomb drops by 1) or sharpen (your two lowest chips go up by 1). There is always one before the boss. |
+| Camp | Rest (heal 12), defuse (your biggest bomb drops by 1) or sharpen (your two lowest chips go up by 1). There is always one before the boss, with a market beside it. |
+| Market | Spend gold on as much as you can afford. See below. |
 | Smith | One of two jobs on your gear: hone (+1 on every space) or mark (one more diamond). For the Wizard: empower a spell (half again as strong), quicken a long one (one slot fewer) or etch a diamond on one. |
 | Peddler | Take one of three charms. |
 | Gambler | Three chips out of your own bag. No bombs wins a charm. A bomb costs 5 health. |
@@ -33,11 +35,11 @@ Thirteen stops in three acts. Nine of them are fights: each act has two ordinary
 
 | | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Health | 46 | 34 | 34 |
+| Health | 46 | 34 | 30 |
 | Bust row | 7 | 6 | 7 |
 | Starts with | Sword and shield | Shiv and cloak | Firebolt, Frost ward, Spark |
 | The bag | Refills every turn | Does not refill: drawn chips stay out until it is empty | Refills every turn |
-| After a fight | Take 2 of 4 chips | Take 2 of 3, then sell one | Take 2 of 4 (one may be a spell) |
+| After a fight | Take 2 of 4 chips | Take 2 of 3, then sell one for its number in gold | Take 2 of 4 (one may be a spell) |
 | A bust | Wastes the turn | Wastes the turn | Burns you for 6, but spells already cast still count |
 | Knack | | +2 damage for every bomb in the bust row | Spells in place of gear |
 
@@ -79,7 +81,26 @@ A track never runs out: past its last space it starts another lap, and each spac
 | Lightning rod | 1 to 12 | Diamond on 6, drop on 11 | Each turn, the first bomb worth 1 lands here instead. |
 | Glacier shield | 2 to 13 | Diamond on 9 | Always frosted, unless another element lands on it. |
 
-**The Wizard's diamonds** sit on spells: Firebolt, Frost ward, Fireball, Ice wall, Prismatic ray and Meteor. If one of them is the last spell you cast before you stop, it goes off a second time. Once a fight for each.
+**The Wizard's diamonds** sit on spells: Firebolt, Fireball, Ice wall, Prismatic ray and Meteor. If one of them is the last spell you cast before you stop, it goes off a second time. Once a fight for each.
+
+## The purse and the market
+
+The purse is a third cauldron, and it keeps its fill from turn to turn. What you don't need goes in it:
+
+- **Spare block.** Whatever block the enemy's attack did not use up. All of it, on a turn the enemy does not attack, or one you dodge.
+- **Overkill.** Damage past the killing blow, and the block you had standing when it landed.
+
+Every so many points is a coin: a fifth of the enemy's health, so 3 for a Slime and 40 for the Ogre. A fight pays 8 coins at most, and they are yours when the enemy dies. A bust puts nothing in.
+
+A market follows each mini-boss, and there is one beside the last camp. Buy as much as your gold allows:
+
+| For sale | Gold |
+| --- | --- |
+| Throw out a chip, for good. Never a bomb. | 4, and 2 more for each one after it in the same visit |
+| Patch up: heal 8 | 6 |
+| Three chips, a tier ahead of the ones fights give | 1 + the chip's number, +2 for a power, +1 for an element. Mana is 2 + its number, +2 if wild. |
+| A spell (Wizard only) | 8 |
+| A charm | 15 |
 
 **Elements.** Some chips carry fire, frost or lightning. The gear a chip lands in takes on its element for the rest of the turn, and the next elemental chip replaces it.
 
@@ -119,35 +140,30 @@ Three kinds of player stand in for a person:
 - **Judges** takes a risky chip when what a good chip would add outweighs what a bust would throw away. Its boldness is a number: 1 is even-handed, 2 leans in, 0.5 hangs back.
 - **Flat** keeps drawing while the chance of a bust is under 10%, whatever is at stake.
 
-All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. Win rates, 400 runs per cell:
+All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. With the kill in hand they draw on for gold only while nothing could bust them or take the kill away. At a market they patch up when hurt, buy a charm if they can, throw out plain 1s, then buy the best chips. Win rates, 400 runs per cell:
 
 | Player | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Never risks | 38% | 40% | 47% |
-| Judges, 0.5 | 51% | 52% | 72% |
-| Judges, 1 | 67% | 58% | 66% |
-| Judges, 2 | 66% | 66% | 61% |
-| Judges, 4 | 53% | 68% | 52% |
-| Flat 10% | 54% | 56% | 68% |
+| Never risks | 44% | 47% | 54% |
+| Judges, 0.5 | 61% | 61% | 77% |
+| Judges, 1 | 71% | 69% | 74% |
+| Judges, 2 | 74% | 76% | 59% |
+| Judges, 4 | 61% | 69% | 54% |
+| Flat 10% | 61% | 72% | 70% |
 
 What that says:
 
-- Never risking a bust loses more runs than it wins for every class. Judged risk is worth between 25 and 29 points of win rate.
-- Each class has its own best nerve. The Wizard does best hanging back, because a bust costs health it cannot spare. The Knight does best even-handed. The Rogue does best leaning in, because bombs in the bust row are damage.
-- A Knight run is about 40 turns, a Rogue run about 34 and a Wizard run about 30.
-
-Starting a run already holding one extra thing, and leaving the chests shut (300 runs each; the judging player at 2 for the Knight and Rogue and 0.5 for the Wizard):
-
-- **Knight** wins 36% with the starting kit, 54% to 81% with a found weapon (Rapier and Flamebrand lowest, Warhammer highest) and 58% to 87% with found armour (Lightning rod and Padded coat highest). Charms run from 44% (Heart locket, Prism) to 81% (Deep pockets).
-- **Rogue** wins 47% with the starting kit and 53% to 80% with a found weapon (Leech blade highest). Found armour runs from 36% (Spiked shield) to 75% (Padded coat): the cloak's dodge never wears out and is worth more than some of them, so swapping it is a real choice. Charms run from 53% to 72%.
-- **Wizard** wins 54% with the starting book. Most spells learned at the very start lift that to between 59% and 75%. Ice wall (51%) lowers it, because a bigger book takes longer to turn, which is why the offers show the sums. Charms run from 64% to 88% (Lucky coin).
+- Never risking a bust loses about as often as it wins. Judged risk is worth between 23 and 30 points of win rate.
+- Each class has its own best nerve. The Wizard does best hanging back, because a bust costs health it cannot spare. The Knight and the Rogue do best leaning in.
+- A Knight run is about 41 turns, a Rogue run about 34 and a Wizard run about 28.
+- A won run earns about 28 gold. Shopping is worth 9 points of win rate to the Knight and the Rogue and 18 to the Wizard, measured against the same players walking past every market (300 runs each). The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
 
 Where a turn's draws go, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
 
-- Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 19 in the last, and about 1 of them is drawn while anything left in the bag could bust. What marks changed is how many turns hold nothing to weigh, meaning no risky chip and no landing on a mark: 22% of the Knight's turns in the first act and 10% in the last, where it used to be half to two thirds. For the Rogue it is 16% falling to 6%.
-- These players stop on a mark in a third to a half of their turns.
-- About one turn in four is the killing blow, and it ends the moment the enemy is dead. Nothing pays for going further.
-- The enemy is not attacking on about four turns in ten, and the Knight draws four to eight blue chips on each of those turns. They do nothing unless the armour has a use for spare block: the Tower shield keeps half of it, the Spiked shield turns up to 6 into damage, and fire on armour burns.
+- Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 18 in the last, and about 1 of them is drawn while anything left in the bag could bust.
+- Turns that hold nothing to weigh, meaning no risky chip and no landing on a mark: 19% of the Knight's in the first act and 9% in the last, 9% falling to 5% for the Rogue, and 40% falling to 27% for the Wizard, who has fewer diamonds.
+- These players stop on a mark in between a third and three fifths of their turns.
+- About one turn in four is the killing blow. Going further now pays in gold, but these players only do it when it is free.
 
 ## Testing the page
 

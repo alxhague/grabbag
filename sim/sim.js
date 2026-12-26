@@ -53,10 +53,14 @@ function holds(S, think) {
   return now >= sum / LOOKS;
 }
 
+// With the kill in hand, a chip that cannot bust and cannot take the kill away is free gold: draw it while the purse has room.
+const greedy = (S, f) => f.kills && danger(S) === 0 && !standing(S) && S.gear && !S.el.atk.length && E.purse(S, f.left).coins < E.CFG.purse;
+
 // The judging player. `bold` 0 never risks a bust. `think` is the dice it uses to look ahead when it stands on a mark.
 function judges(S, bold, think) {
   if (!E.canDraw(S)) return false;
-  const f = E.forecast(S); if (f.kills || holds(S, think)) return false;
+  const f = E.forecast(S); if (f.kills) return greedy(S, f);
+  if (holds(S, think)) return false;
   const d = danger(S); if (d === 0) return true;
   if (!bold) return false;
   const pool = S.bag.length ? S.bag : S.discard, it = E.intent(S), raw = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0)) : 0;
@@ -77,7 +81,8 @@ function judges(S, bold, think) {
 function flat(S, theta, think) {
   if (!E.canDraw(S)) return false;
   const f = E.forecast(S);
-  if (f.kills || holds(S, think)) return false;
+  if (f.kills) return greedy(S, f);
+  if (holds(S, think)) return false;
   return danger(S) < (E.has(S, 'flask') && !S.used.flask ? Math.max(theta * 2.5, 0.3) : theta);
 }
 const keepDrawing = (S, who, think) => (who.theta != null ? flat(S, who.theta, think) : judges(S, who.bold, think));
@@ -95,6 +100,20 @@ function pickChips(S) {
     return c.v + (c.p ? 1 : 0) + (c.e ? 1.3 : 0) + (tot[c.k] <= tot[c.k === 'atk' ? 'def' : 'atk'] ? 0.6 : 0);
   };
   return o.opts.map((c, i) => [score(c), i]).sort((a, b) => b[0] - a[0]).slice(0, o.take).map(x => x[1]);
+}
+// At the market: patch up when hurt, then a charm, then throw out plain low chips, then the best chips gold will buy.
+function shop(S) {
+  const items = S.offer.items, at = kind => items.findIndex(it => it.kind === kind && !it.sold), can = i => i >= 0 && S.gold >= items[i].price;
+  let i = at('patch'); if (can(i) && S.maxHp - S.hp >= items[i].n) E.buy(S, i);
+  i = at('charm'); if (can(i)) E.buy(S, i);
+  i = at('spell'); if (can(i)) { const m = E.bookMath(S, items[i].key); if (Math.min(...Object.keys(m.need).filter(e => m.need[e]).map(e => (m.have[e] + m.have.any / 3) / m.need[e])) >= 1.5) E.buy(S, i); }
+  i = at('cut');
+  for (let n = 0; n < 3 && can(i) && S.gear; n++) {
+    const g = E.chipGroups(S).find(g => !g.p && !g.e && g.v === 1); if (!g) break;
+    E.buy(S, i, g);
+  }
+  const chips = items.map((it, j) => [it, j]).filter(([it]) => it.kind === 'chip').sort((a, b) => (b[0].chip.v + (b[0].chip.p || b[0].chip.e ? 1 : 0)) - (a[0].chip.v + (a[0].chip.p || a[0].chip.e ? 1 : 0)));
+  for (const [, j] of chips) if (can(j)) E.buy(S, j);
 }
 function pickFence(S) { const g = S.offer.groups; let best = -1; g.forEach((x, i) => { if (!x.p && !x.e && x.v <= 2 && (best < 0 || x.v < g[best].v)) best = i; }); return best < 0 ? null : best; }
 function pickCamp(S) { const o = S.offer; if (S.maxHp - S.hp >= 10) return 'rest'; if (o.defuse >= 2) return 'defuse'; return o.sharpen.length ? 'sharpen' : 'rest'; }
@@ -132,23 +151,24 @@ function playRun(seed, clsKey, who, opt = {}) {
     else if (S.screen === 'chest') E.takeChest(S, opt.chest ? opt.chest(S, S.offer.opts) : Math.floor(rng() * S.offer.opts.length), rng);
     else if (S.screen === 'fork') E.fork(S, Math.floor(rng() * S.offer.opts.length), rng);
     else if (S.screen === 'camp') E.camp(S, pickCamp(S), rng);
+    else if (S.screen === 'market') { if (!opt.thrifty) shop(S); E.leaveMarket(S, rng); }
     else if (S.screen === 'smith') E.smith(S, Math.floor(rng() * S.offer.opts.length), rng);
     else if (S.screen === 'peddler') E.peddle(S, Math.floor(rng() * S.offer.opts.length), rng);
     else if (S.screen === 'gamble') { if (S.offer.result) E.advance(S, rng); else { const share = S.chips.filter(c => c.k === 'bomb').length / S.chips.length; E.gamble(S, Math.pow(1 - share, 3) > 0.42 && S.hp > 12, rng); } }
     else throw new Error('unknown screen ' + S.screen);
   }
-  return { won: S.screen === 'won', at: S.at, turns: S.tally.turns, acts };
+  return { won: S.screen === 'won', at: S.at, turns: S.tally.turns, gold: S.tally.gold, acts };
 }
 
 function batch(clsKey, who, opt, runs = RUNS) {
-  let wins = 0, turns = 0;
+  let wins = 0, turns = 0, gold = 0;
   const died = E.PATH.map(() => 0), acts = [0, 1, 2].map(newAct);
   for (let i = 0; i < runs; i++) {
     const r = playRun(4000 + i, clsKey, who, opt);
-    if (r.won) wins++; else died[r.at]++;
+    if (r.won) { wins++; gold += r.gold; } else died[r.at]++;
     turns += r.turns; r.acts.forEach((a, k) => { for (const key in a) acts[k][key] += a[key]; });
   }
-  return { win: wins / runs, turns: turns / runs, died: died.map(d => d / runs), acts };
+  return { win: wins / runs, turns: turns / runs, gold: wins ? gold / wins : 0, died: died.map(d => d / runs), acts };
 }
 const PLAYERS = [['never risks', { bold: 0 }], ['judges, 0.5', { bold: 0.5 }], ['judges, 1', { bold: 1 }], ['judges, 2', { bold: 2 }], ['judges, 4', { bold: 4 }], ['flat 10%', { theta: 0.1 }]];
 module.exports = { E, playRun, batch, judges, flat, danger, standing, holds, rng32, PLAYERS };
