@@ -10,6 +10,7 @@ The whole game is `index.html`. Open it in a browser and play: no build step, no
 - A chip's colour says where it goes and its number says how far it fills. Red fills your weapon, blue fills your armour.
 - Black chips are bombs and fill the bust row. Go past the end of it and the turn is wasted: no damage and no block.
 - When you stop, your weapon hits for the number in its last filled space, your armour blocks the same way, and then the enemy does what it said it would.
+- The run saves itself after every chip, so you can leave at any point. **Pause**, then **Save and exit**, goes back to the start screen, where you can continue the run or start another in its place.
 
 ## A run
 

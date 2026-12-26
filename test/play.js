@@ -1,7 +1,7 @@
 // Taps through whole runs in a real browser and checks what is on screen against the engine after every tap.
 //
 //   npm i --no-save playwright && npx playwright install chromium
-//   node test/play.js            two runs with each class
+//   node test/play.js            two runs with each class, then leaving a run and coming back to it
 //   RUNS=5 node test/play.js     more of them
 //
 // PLAYWRIGHT=/path/to/playwright and CHROME=/path/to/chrome point it at existing installs.
@@ -64,8 +64,9 @@ const view = theta => {
   for (const cls of await page.evaluate(() => Object.keys(Engine.CLASSES))) {
     const ends = [];
     for (let run = 0; run < RUNS; run++) {
-      if (!(await page.$('[data-cls]'))) { await page.click('#menuBtn'); await page.click('#again'); }
+      if (!(await page.$('[data-cls]'))) { await page.click('#menuBtn'); await page.click('#exit'); }
       await page.click(`[data-cls="${cls}"]`);
+      if (await page.$(`[data-cls="${cls}"][aria-pressed="true"]`)) await page.click(`[data-cls="${cls}"]`);   // a saved run was waiting: the second tap confirms
       for (let step = 0; step < 5000; step++) {
         await page.waitForFunction(() => !__grabbag.busy());
         const s = await page.evaluate(view, THETA), o = s.offer, where = `${cls}, run ${run + 1}, stop ${s.at + 1}, ${s.screen}`;
@@ -85,6 +86,18 @@ const view = theta => {
     }
     console.log(`${cls}: ${ends.join(', ')}`);
   }
+  // Leaving and coming back: the run is saved chip by chip, so both must land on the very same state.
+  await page.click('[data-cls="knight"]');
+  await page.click('#draw'); await page.click('#draw');
+  await page.waitForFunction(() => !__grabbag.busy());
+  const state = () => page.evaluate(() => JSON.stringify(__grabbag.state())), left = await state();
+  await page.click('#menuBtn'); await page.click('#exit');
+  if (!(await page.$('#resume'))) wrong.push('Save and exit did not offer the run back');
+  await page.click('#resume');
+  if (await state() !== left) wrong.push('Continue did not come back to the same state');
+  await page.reload(); await page.waitForFunction(() => window.__grabbag && window.__grabbag.state());
+  if (await state() !== left) wrong.push('a reload mid-turn did not come back to the same state');
+  console.log('leaving and coming back: checked');
   await browser.close();
   console.log(wrong.length ? `\n${wrong.length} mismatches:\n  ${wrong.slice(0, 20).join('\n  ')}` : '\nScreen and engine agreed after every tap.');
   if (errors.length) console.log(`${errors.length} page errors:\n  ${errors.slice(0, 10).join('\n  ')}`);

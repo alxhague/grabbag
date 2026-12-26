@@ -224,6 +224,9 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .sums .tg .ico{font-size:.72rem} .tg.any{background:conic-gradient(var(--fire) 0 33.4%,var(--frost) 0 66.7%,var(--bolt) 0)}
 .swap{display:flex;align-items:center;gap:.3rem;font-size:1.25rem;font-weight:700;margin-top:.1rem}
 .link{display:block;margin:.7rem auto 0;padding:.3rem .7rem;font-size:.9rem;font-weight:600;text-decoration:underline}
+.links{display:flex;justify-content:center;gap:.9rem;margin-top:.7rem} .links .link{margin:0}
+.more{margin-top:1.1rem} .more .sw{margin-bottom:0}
+.card>p.or{margin:1.1rem 0 .6rem}
 .pull{display:flex;justify-content:center;gap:.7rem;font-size:2.5rem;margin:.5rem 0 1rem}
 .opt.wide .track{margin-top:.15rem}
 .opt.wide .slot{background:color-mix(in srgb,var(--ink) 10%,transparent);font-size:.72rem}
@@ -258,7 +261,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
     <div class="top">
       <div class="pips" id="pips"></div>
       <button class="tool" id="kitBtn" type="button">Kit</button>
-      <button class="tool" id="menuBtn" type="button">Rules</button>
+      <button class="tool" id="menuBtn" type="button">Pause</button>
       <claude-comment></claude-comment><claude-share></claude-share>
     </div>
     <div class="art" id="art"></div>
@@ -906,8 +909,10 @@ const Engine = (() => {
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is a convenience only */ } },
   };
   const prefs = { sound: true };
-  // S is the run. `frozen` holds the numbers on show while a turn plays out; `picking` means no run has been chosen yet.
-  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = '', told = '', frozen = null, picking = false;
+  // S is the run on screen and `stable` is the copy last saved. `frozen` holds the numbers on show while a turn plays out.
+  // `picking` means you are at the start screen, with no run in play. `epoch` goes up whenever the run in play changes,
+  // so a turn that is still playing out for the old one can tell and give up. `armed` is the class waiting for a second tap.
+  let S = null, stable = null, busy = false, uiSheet = null, shownSheet = '', stamp = '', told = '', frozen = null, picking = false, epoch = 0, armed = '';
   const sel = new Set();
 
   /* ── looks ── */
@@ -1223,7 +1228,9 @@ const Engine = (() => {
   const card = (key, inner) => `<div class="card${shownSheet === key ? '' : ' fresh'}" data-key="${key}">${inner}</div>`;
   const miniTrack = inst => `<div class="track" style="grid-template-columns:repeat(${Math.max(12, inst.track.length)},1fr)">${inst.track.map((v, i) => `<i class="slot${v ? '' : ' dead'}${(inst.stars || []).includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${v || '·'}</span></i>`).join('')}</div>`;
   const sw = (id, on, title, sub) => `<button class="sw" data-sw="${id}" aria-pressed="${on}"><span>${title}<small>${sub}</small></span><i></i></button>`;
-  const kitLink = '<button class="link" data-kit="1">See your kit</button>';
+  const links = '<div class="links"><button class="link" data-kit="1">See your kit</button><button class="link" data-open="pause">Pause</button></div>';   // under every choice: look at what you have, or step away
+  const whereAt = s => `${E.CLASSES[s.cls].name}. ${E.ACTS[s.path[s.at].act].name}, stop ${s.at + 1} of ${s.path.length}.`;
+  const resumable = () => (stable && stable.screen !== 'won' && stable.screen !== 'lost' ? stable : null);   // a saved run that is still going
   // One choice on a sheet: a heading, a line of text and, for gear, its track. `attr` makes it a button; without it, it is just shown.
   const wide = (attr, head, text, extra) => `<${attr ? 'button' : 'div'} class="opt wide${attr ? '' : ' flat'}" ${attr || ''}><b>${head}</b><small>${text}</small>${extra || ''}</${attr ? 'button' : 'div'}>`;
   const gearOpt = (attr, inst, note) => wide(attr, E.GEAR[inst.key].name + (note ? `<em>${note}</em>` : ''), E.GEAR[inst.key].text, miniTrack(inst));
@@ -1276,7 +1283,13 @@ const Engine = (() => {
       '<button class="go" id="close">Back</button>');
   }
 
-  function menuHTML() {
+  function pauseHTML() {
+    return card('pause', `<h2>Paused</h2><p>${whereAt(S)} The run saves itself as you play, so you can leave at any point.</p>
+      <button class="go" id="close">Resume</button><button class="go alt" id="exit">Save and exit</button>
+      <div class="more">${sw('sound', prefs.sound, 'Sound', 'Chip clicks and hits.')}<button class="link" data-open="rules">How it plays</button></div>`);
+  }
+
+  function rulesHTML() {
     const how = S.spells ? [
       [chip({ k: 'mana', v: 2, e: 'fire' }), 'Mana fills the slots of its own element in your spells. The number is how many slots.'],
       [`<em class="mk">${ico('book')}</em>`, 'A full spell casts on the spot, then waits. When every spell has been cast, the whole book turns over.'],
@@ -1288,51 +1301,58 @@ const Engine = (() => {
       [`<em class="mk el bolt">${ico('bolt')}</em>`, 'A fire, frost or lightning chip changes the gear it lands in for the turn. The next one replaces it.'],
     ];
     if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
-    return card('menu', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
+    return card('rules', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
       <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li></ul>
-      ${sw('sound', prefs.sound, 'Sound', 'Chip clicks and hits.')}
-      <button class="go" id="close">Back to the game</button><button class="go alt" id="again">Start a new run</button>`);
+      <button class="go" data-open="pause">Back</button>`);
   }
 
   function sheetHTML() {
-    if (uiSheet === 'class') return card('class', '<h2>Who goes in?</h2><p>Three acts, nine fights, one bag.</p><div class="opts one">' +
-      Object.keys(E.CLASSES).map(k => { const c = E.CLASSES[k]; return wide(`data-cls="${k}"`, `${c.name}<span class="facts">${ico('heart')}${c.hp} health · bust row of ${c.limit}</span>`, c.blurb); }).join('') +
-      '</div>' + (picking ? '' : '<button class="go alt" id="close">Back</button>'));
-    if (uiSheet === 'menu') return menuHTML();
+    if (uiSheet === 'class') {
+      const run = picking ? resumable() : null;   // at the start screen with a run to go back to
+      return card('class', (run ? `<h2>Your run is waiting</h2><p>${whereAt(run)} ${run.hp} of ${run.maxHp} health.</p><button class="go" id="resume">Continue</button><p class="or">Or start a new run in its place.</p>`
+        : '<h2>Who goes in?</h2><p>Three acts, nine fights, one bag.</p>') + '<div class="opts one">' +
+        Object.keys(E.CLASSES).map(k => {
+          const c = E.CLASSES[k];
+          return run && armed === k ? wide(`data-cls="${k}" aria-pressed="true"`, `Start over as the ${c.name}?`, `Tap again to do it. Your ${E.CLASSES[run.cls].name} run will be gone for good.`)
+            : wide(`data-cls="${k}"`, `${c.name}<span class="facts">${ico('heart')}${c.hp} health · bust row of ${c.limit}</span>`, c.blurb);
+        }).join('') + '</div>' + (picking ? '' : '<button class="go alt" id="close">Back</button>'));
+    }
+    if (uiSheet === 'pause') return pauseHTML();
+    if (uiSheet === 'rules') return rulesHTML();
     if (uiSheet === 'kit') return kitHTML();
     const o = S.offer, id = S.screen + S.at;
     if (S.screen === 'chips') return card(id, `<h2>Pick ${o.take} for your bag</h2><p>${S.spells ? 'Mana and spells stay' : 'They stay in'} for the rest of the run.${E.CLASSES[S.cls].fence ? ' Then you sell one chip.' : ''}</p><div class="opts">` +
       o.opts.map((c, i) => { const at = `data-pick="${i}" aria-pressed="${sel.has(i)}"`; return c.spell ? spellOpt(at, freshSpell(c.spell), 'new spell', bookSums(c.spell)) : `<button class="opt" ${at}>${chip(c, true)}<b>${chipTitle(c)}</b><small>${chipText(c)}</small></button>`; }).join('') +
-      `</div><button class="go" id="take">${sel.size ? 'Take ' + sel.size : 'Skip'}</button>${kitLink}`);
+      `</div><button class="go" id="take">${sel.size ? 'Take ' + sel.size : 'Skip'}</button>${links}`);
     if (S.screen === 'fence') return card(id, '<h2>Sell one chip</h2><p>A light bag comes round faster. Bombs can\'t be sold.</p><div class="opts three">' +
       o.groups.map((g, i) => `<button class="opt tile" data-fence="${i}">${chip(g, true)}<small>${g.n > 1 ? 'one of ' + g.n : 'your only one'}</small></button>`).join('') +
-      `</div><button class="go alt" data-fence="">Keep them all</button>${kitLink}`);
+      `</div><button class="go alt" data-fence="">Keep them all</button>${links}`);
     if (S.screen === 'chest') return card(id, `<h2>The ${E.ENEMIES[S.path[S.at].foe].name}'s hoard</h2><p>Take one thing.${S.gear ? ' New gear replaces what you carry.' : ''}</p><div class="opts one">` +
       o.opts.map((x, i) => {
         const at = `data-chest="${i}"`;
         if (x.kind === 'gear') { const g = E.GEAR[x.key]; return gearOpt(at, { key: x.key, track: g.track, stars: g.stars || [] }, `replaces your ${lower(E.GEAR[S.gear[g.slot].key].name)}`); }
         return x.kind === 'spell' ? spellOpt(at, freshSpell(x.key), 'new spell', bookSums(x.key)) : wide(at, `${E.CHARMS[x.key].name}<em>charm</em>`, E.CHARMS[x.key].text);
-      }).join('') + `</div><button class="go alt" data-chest="">Leave it all</button>${kitLink}`);
+      }).join('') + `</div><button class="go alt" data-chest="">Leave it all</button>${links}`);
     if (S.screen === 'fork') {
       const STOP = {
         camp: ['Camp', 'Rest, defuse a bomb or sharpen two chips.'], smith: ['Smith', S.spells ? 'Make one spell stronger or quicker.' : 'Improve your weapon or your armour.'],
         peddler: ['Peddler', 'Pick one of three charms.'], gamble: ['Gambler', `Three chips out of your own bag. No bombs wins a charm. A bomb costs ${E.CFG.stake} health.`],
       };
-      return card(id, `<h2>The road splits</h2><p>Pick a stop. After it: the ${foeName()}.</p><div class="opts one">` + o.opts.map((t, i) => wide(`data-fork="${i}"`, STOP[t][0], STOP[t][1])).join('') + `</div>${kitLink}`);
+      return card(id, `<h2>The road splits</h2><p>Pick a stop. After it: the ${foeName()}.</p><div class="opts one">` + o.opts.map((t, i) => wide(`data-fork="${i}"`, STOP[t][0], STOP[t][1])).join('') + `</div>${links}`);
     }
     if (S.screen === 'camp') return card(id, `<h2>A quiet fire</h2><p>Do one thing. After it: the ${foeName()}.</p><div class="opts one">` +
       wide('data-camp="rest"', 'Rest', o.heal ? `Heal ${o.heal}. You are on ${S.hp} of ${S.maxHp}.` : 'You are at full health already.') +
       (o.defuse ? wide('data-camp="defuse"', 'Defuse', `Your ${o.defuse} bomb becomes a ${o.defuse - 1}, for good.`, `<span class="swap">${chip({ k: 'bomb', v: o.defuse })}→${chip({ k: 'bomb', v: o.defuse - 1 })}</span>`) : '') +
       (o.sharpen.length ? wide('data-camp="sharpen"', 'Sharpen', 'Your two lowest chips go up by 1, for good.', `<span class="swap">${o.sharpen.map(c => `${chip(c, true)}→${chip(Object.assign({}, c, { v: c.v + 1 }), true)}`).join('&emsp;')}</span>`) : '') +
-      `</div>${kitLink}`);
-    if (S.screen === 'smith') return card(id, '<h2>The smith</h2><p>One job, no charge. It lasts the rest of the run.</p><div class="opts one">' + o.opts.map(smithOpt).join('') + `</div><button class="go alt" data-smith="">No thanks</button>${kitLink}`);
+      `</div>${links}`);
+    if (S.screen === 'smith') return card(id, '<h2>The smith</h2><p>One job, no charge. It lasts the rest of the run.</p><div class="opts one">' + o.opts.map(smithOpt).join('') + `</div><button class="go alt" data-smith="">No thanks</button>${links}`);
     if (S.screen === 'peddler') return card(id, '<h2>The peddler</h2><p>One charm, on the house. Charms last the whole run.</p><div class="opts one">' +
-      o.opts.map((k, i) => wide(`data-ped="${i}"`, E.CHARMS[k].name, E.CHARMS[k].text)).join('') + `</div><button class="go alt" data-ped="">No thanks</button>${kitLink}`);
+      o.opts.map((k, i) => wide(`data-ped="${i}"`, E.CHARMS[k].name, E.CHARMS[k].text)).join('') + `</div><button class="go alt" data-ped="">No thanks</button>${links}`);
     if (S.screen === 'gamble') {
       const r = o.result, bombs = S.chips.filter(c => c.k === 'bomb').length;
-      if (!r) return card(id, `<h2>The gambler</h2><p>"Three chips out of your own bag. No bombs and you win a charm. A bomb and it costs you ${o.stake} health."</p><p><b>${bombs} of your ${S.chips.length} chips are bombs.</b></p><button class="go" data-gamble="1">Reach in</button><button class="go alt" data-gamble="">Walk away</button>${kitLink}`);
+      if (!r) return card(id, `<h2>The gambler</h2><p>"Three chips out of your own bag. No bombs and you win a charm. A bomb and it costs you ${o.stake} health."</p><p><b>${bombs} of your ${S.chips.length} chips are bombs.</b></p><button class="go" data-gamble="1">Reach in</button><button class="go alt" data-gamble="">Walk away</button>${links}`);
       return card(id + 'r', `<h2>${r.won ? 'Clean hands' : 'Boom'}</h2><div class="pull">${r.chips.map(c => chip(c, true)).join('')}</div><p>` +
-        (r.won ? (r.charm ? `You win the <b>${lower(E.CHARMS[r.charm].name)}</b>. ${E.CHARMS[r.charm].text}` : `No charms left to win, so you rest and heal ${r.heal}.`) : `You lose ${r.lost} health.`) + '</p><button class="go" data-next="1">Carry on</button>');
+        (r.won ? (r.charm ? `You win the <b>${lower(E.CHARMS[r.charm].name)}</b>. ${E.CHARMS[r.charm].text}` : `No charms left to win, so you rest and heal ${r.heal}.`) : `You lose ${r.lost} health.`) + '</p><button class="go" data-next="1">Carry on</button>' + links);
     }
     if (S.screen === 'won' || S.screen === 'lost') {
       const won = S.screen === 'won', name = foeName(), fights = S.path.slice(0, S.at + (won ? 1 : 0)).filter(E.isFight).length;
@@ -1363,6 +1383,7 @@ const Engine = (() => {
   function onDraw() {
     if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S)) return;
     const seen = S.seen.length, ev = E.draw(S, rnd); if (!ev) return;
+    commit();   // saved chip by chip, so leaving mid-turn loses nothing and takes nothing back
     const c = ev.chip, art = $('art'), gearName = k => lower(E.GEAR[S.gear[k].key].name);
     renderBoard(c.id, ev.lane === 'spell' ? null : ev.lane, ev.casts.map(x => x.i)); renderFoe(); renderLive(); fly(c, ev);
     if (c.k === 'bomb') { Sfx.bomb(S.bust, S.turnLimit); buzz(ev.bust ? [30, 40, 90] : 16); if (ev.coin || ev.flask) Sfx.lucky(); }
@@ -1388,19 +1409,21 @@ const Engine = (() => {
     if (ev.killed) winSeq(); else if (ev.bust) bustSeq();
   }
 
+  // Each of these plays one stretch of a turn out over a second or two. If the run in play changes meanwhile, it stops where it is.
   async function bustSeq() {
-    busy = true; stamp = 'BUST'; Sfx.bust();
+    const run = epoch; busy = true; stamp = 'BUST'; Sfx.bust();
     renderBoard(); renderLive(); flash($('lanes'), 'shake');
-    await sleep(900);
+    await sleep(900); if (run !== epoch) return;
     await resolveSeq();
   }
 
   const settle = () => { stamp = ''; told = ''; frozen = null; busy = false; sel.clear(); said.clear(); };
 
   async function winSeq() {
-    busy = true; told = `The ${foeName()} is down.`; renderLive();
+    const run = epoch; busy = true; told = `The ${foeName()} is down.`; renderLive();
     const art = $('art'), hp = S.hp;
-    await sleep(300); flash(art, 'gone'); Sfx.win(); await sleep(700);
+    await sleep(300); if (run !== epoch) return;
+    flash(art, 'gone'); Sfx.win(); await sleep(700); if (run !== epoch) return;
     E.winFight(S, rnd); settle(); commit(); renderAll(S.screen === 'fight');
     if (S.hp > hp) toast(`You catch your breath: +${S.hp - hp} health.`);
   }
@@ -1408,7 +1431,7 @@ const Engine = (() => {
   async function loseSeq() { Sfx.lose(); settle(); commit(); renderAll(); }
 
   async function resolveSeq() {
-    busy = true; uiSheet = null; renderSheet();
+    const run = epoch; busy = true;
     const art = $('art'), me = $('meHp'), bar = $('meBar').parentNode, busted = S.busted, name = foeName();   // numbers pop on your health, words on the bar
     frozen = E.payoff(S);
     const r = E.resolve(S);
@@ -1423,11 +1446,12 @@ const Engine = (() => {
       if (r.heal) { Sfx.heal(); popNum(me, '+' + r.heal, 'g'); }
       await sleep(620);
     } else await sleep(busted ? 150 : S.spells ? 240 : 380);
+    if (run !== epoch) return;
     if (r.lost) return loseSeq();
     if (r.dead) return winSeq();
     const a = E.enemyAct(S), drop = a.hex.length ? `drops ${plural(a.hex.length, a.hex[0].v + ' bomb')} in your bag` : '';
     if (a.t === 'atk') {
-      flash(art, 'lunge'); await sleep(190);
+      flash(art, 'lunge'); await sleep(190); if (run !== epoch) return;
       if (a.dodged) { Sfx.block(); popNum(bar, 'Dodged', 'd'); told = `You dodge all&nbsp;<b class="d">${a.n}</b>.`; }
       else if (a.taken) { Sfx.hurt(); buzz(45); flash($('me'), 'shake'); popNum(me, '−' + a.taken, ''); told = `The ${name} hits you for&nbsp;<b class="a">${a.taken}</b>.${a.blocked ? ` You blocked ${a.blocked}.` : ''}`; }
       else if (a.n) { Sfx.block(); popNum(bar, 'Blocked', 'd'); told = `You blocked all&nbsp;<b class="d">${a.n}</b>.`; }
@@ -1437,7 +1461,7 @@ const Engine = (() => {
     } else told = a.t === 'wind' ? `The ${name} is winding up.` : a.t === 'brace' ? `The ${name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${name} ${drop}.`;
     if (a.hex.length) Sfx.bomb(2, 7);
     renderBoard(); renderFoe(); renderLive();
-    await sleep(a.t === 'atk' || a.hex.length ? 820 : 520);
+    await sleep(a.t === 'atk' || a.hex.length ? 820 : 520); if (run !== epoch) return;
     if (a.dead) return loseSeq();
     if (a.killed) return winSeq();
     E.endTurn(S, rnd); settle(); commit(); renderAll(); flash($('plan'), 'pop');
@@ -1446,19 +1470,30 @@ const Engine = (() => {
   function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(); }
 
   /* ── runs and saving ── */
-  function commit() { stable = JSON.parse(JSON.stringify(S)); store.set(RUN, stable); }
+  const copy = s => JSON.parse(JSON.stringify(s));
+  function commit() { stable = copy(S); store.set(RUN, stable); }
+  // `home` remembers that you left for the start screen, so that is where a reload puts you.
+  const play = () => { epoch++; settle(); picking = false; armed = ''; uiSheet = null; prefs.home = false; store.set(PREFS, prefs); };
   function newRun(cls) {
-    prefs.cls = cls; store.set(PREFS, prefs);
-    S = E.newRun(cls, rnd); picking = false; uiSheet = null; settle();
-    commit(); renderAll(true);
+    prefs.cls = cls; play();
+    S = E.newRun(cls, rnd); commit(); renderAll(true);
+  }
+  // A saved run can stop between a chip and what that chip sets off. Coming back to it, play that out.
+  function pickUp() { if (S.screen === 'fight') { if (S.en.hp <= 0) winSeq(); else if (S.busted) bustSeq(); } }
+  function resumeRun() { play(); S = copy(stable); renderAll(true); pickUp(); }
+  function exitRun() {   // back to the start screen; the run stays saved
+    epoch++; settle(); S = copy(stable);   // drop anything that was half played out: the save is the truth
+    picking = true; armed = ''; uiSheet = 'class'; prefs.home = true; store.set(PREFS, prefs);
+    renderAll();
   }
   const valid = s => s && s.v === 2 && E.CLASSES[s.cls] && Array.isArray(s.chips) && Array.isArray(s.path) && s.path[s.at] && typeof s.hp === 'number' && s.lanes && s.fill && s.en && (s.gear || s.spells);
   function start(data) {
     Object.assign(prefs, store.get(PREFS) || {});
-    const saved = (data && data.S) || store.get(RUN);
-    if (valid(saved)) { S = saved; stable = JSON.parse(JSON.stringify(S)); }
+    const handed = data && data.S, saved = handed || store.get(RUN);
+    if (valid(saved)) { S = saved; stable = copy(S); if (handed ? data.home : prefs.home) { picking = true; uiSheet = 'class'; } }
     else { S = E.newRun(E.CLASSES[prefs.cls] ? prefs.cls : 'knight', rnd); picking = true; uiSheet = 'class'; }   // a board to look at behind the class picker
     renderAll(true);
+    if (!picking) pickUp();
   }
 
   $('draw').addEventListener('click', onDraw);
@@ -1466,7 +1501,7 @@ const Engine = (() => {
   const open = name => () => { if (picking) return; Sfx.tap(); uiSheet = name; renderSheet(); };
   $('kitBtn').addEventListener('click', open('kit'));
   $('charms').addEventListener('click', open('kit'));
-  $('menuBtn').addEventListener('click', open('menu'));
+  $('menuBtn').addEventListener('click', open('pause'));
   $('sheet').addEventListener('click', ev => {
     const t = ev.target.closest('button');
     if (!t) { if (ev.target === $('sheet') && uiSheet && !picking) { uiSheet = null; renderSheet(); } return; }
@@ -1488,7 +1523,10 @@ const Engine = (() => {
       if (d.gamble) { if (S.offer.result.won) Sfx.win(); else { Sfx.bust(); buzz([30, 40, 90]); } }
       next();
     } else if (d.next) { E.advance(S, rnd); next(); }
-    else if (d.cls) newRun(d.cls);
+    else if (d.cls) { if (picking && resumable() && armed !== d.cls) { armed = d.cls; renderSheet(); } else newRun(d.cls); }   // replacing a saved run takes a second tap
+    else if (t.id === 'resume') resumeRun();
+    else if (t.id === 'exit') exitRun();
+    else if (d.open) { uiSheet = d.open; renderSheet(); }
     else if (d.kit) { uiSheet = 'kit'; renderSheet(); }
     else if (t.id === 'again') { uiSheet = 'class'; renderSheet(); }
     else if (t.id === 'close') { uiSheet = null; renderSheet(); }
@@ -1497,11 +1535,12 @@ const Engine = (() => {
   addEventListener('keydown', ev => {
     if (ev.repeat || ev.target.closest('button')) return;
     if (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'd') { ev.preventDefault(); onDraw(); } else if (ev.key === 's') onStop();
+    else if (ev.key === 'Escape' && !picking && (uiSheet || S.screen === 'fight')) { uiSheet = uiSheet ? null : 'pause'; renderSheet(); }
   });
 
   // A republish reloads the page for anyone who has it open: hand the run back to the new page.
   const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({ S: stable }));
+  if (hot && hot.snapshot) hot.snapshot(() => ({ S: stable, home: picking }));
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
   window.__grabbag = { state: () => S, busy: () => busy, newRun, render: renderAll };   // for tests
 })();
