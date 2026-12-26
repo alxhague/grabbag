@@ -13,7 +13,8 @@ The whole game is `index.html`. Open it in a browser and play: no build step, no
 - A track never runs out. Fill it and it starts another lap, with every space worth 1 more than the one before.
 - Some spaces are marked. Stop exactly on one and it pays out: a diamond doubles the gear, a heart heals, a drop shrinks a bomb. Each mark works once a fight.
 - What you don't need fills the purse: block that nothing hit, and damage past the killing blow. Its coins are yours when the enemy dies, and a market takes them.
-- Hold **Draw** to keep drawing while nothing left in the bag could bust you. It lets go when there is something to decide: a chip that could bust you, a mark you have just landed on, a closer, or a killing blow.
+- Most enemies past the first few have a rule of their own, printed under their plan. One hits harder for every bomb in your bust row, one pockets the last chip you draw, one takes double while it winds up. Each asks for a different kind of turn.
+- Hold **Draw** to keep drawing while nothing left in the bag could bust you. It lets go when there is something to decide: a chip that could bust you, a mark you have just landed on, a closer, a killing blow, or an enemy whose attack would grow with the next chip.
 - The run saves itself after every chip, so you can leave at any point. **Pause**, then **Save and exit**, goes back to the start screen, where you can continue the run or start another in its place.
 
 ## A run
@@ -35,7 +36,7 @@ Thirteen stops in three acts. Nine of them are fights: each act has two ordinary
 
 | | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Health | 46 | 34 | 30 |
+| Health | 50 | 32 | 30 |
 | Bust row | 7 | 6 | 7 |
 | Starts with | Sword and shield | Shiv and cloak | Firebolt, Frost ward, Spark |
 | The bag | Refills every turn | Does not refill: drawn chips stay out until it is empty | Refills every turn |
@@ -113,6 +114,26 @@ Two charms turn that into combos: the Alloy ring lets gear hold two elements at 
 
 Charms last the whole run: Flask, Lucky coin, Whetstone, Fuse cutter, Hourglass, Heart locket, Spyglass, Alloy ring, Prism, Riposte ring, Deep pockets, Shrapnel. What each does is in the `CHARMS` table. The Wizard is not offered the Alloy ring or the Prism, and the Rogue is not offered Deep pockets.
 
+## Enemies
+
+Every enemy shows what it will do this turn and what comes after. Seven of the eleven also have a rule of their own, printed under that plan. The first three fights have none, so the basics come first.
+
+| Enemy | Where | Health | Rule |
+| --- | --- | --- | --- |
+| Slime | The meadow | 15 | |
+| Bat | The meadow | 20 | |
+| Sporecap | The meadow | 25 | |
+| Golem | The meadow, mini-boss | 34 | **Stone skin.** Starts every turn behind 2 block, so small hits are wasted on it. |
+| Crab | The caves | 51 | |
+| Wraith | The caves | 48 | **Bomb-hungry.** +1 to its attack for everything in your bust row. |
+| Imp | The caves | 45 | **Light fingers.** Pockets the last chip you draw each turn, until it dies. End on a bomb and it takes the bomb. |
+| Hag | The caves, mini-boss | 66 | **Regrowth.** Regrows 3 health at the end of every turn. |
+| Drake | The keep | 114 | **Soft belly.** Takes double damage while it winds up. |
+| Sentinel | The keep | 84 | **Stone skin.** Starts every turn behind 5 block. |
+| Ogre | The keep, boss | 175 | **Temper.** +1 to its attack for every chip you draw past 10 in a turn. |
+
+The attack an enemy shows is what it is worth right now, so the Wraith's and the Ogre's numbers climb as you draw. What each enemy does turn by turn is its `pattern` in the `ENEMIES` table, and the rules are in `TRAITS`.
+
 ## The purse and the market
 
 The purse is a third cauldron, and it keeps its fill from turn to turn. What you don't need goes in it:
@@ -140,7 +161,7 @@ A market follows each mini-boss, and there is one beside the last camp. Buy as m
 2. the rules engine, in `<script id="engine">`: no DOM, and the whole game state is one plain JSON object
 3. the screen, in `<script id="screen">`: draws that state and plays out each turn
 
-The numbers are tables at the top of the engine: `ELEMENTS`, `GEAR`, `CHARMS`, `SPELLS`, `POWERS`, `CLASSES`, `ENEMIES`, `ACTS`, `PATH` (the thirteen stops), `TIERS` and `MANA` (what is offered after a fight, by act) and `CFG`.
+The numbers are tables at the top of the engine: `ELEMENTS`, `GEAR`, `CHARMS`, `SPELLS`, `POWERS`, `CLASSES`, `TRAITS`, `ENEMIES`, `ACTS`, `PATH` (the thirteen stops), `TIERS` and `MANA` (what is offered after a fight, by act) and `CFG`.
 
 ## Checking the balance
 
@@ -158,25 +179,44 @@ Three kinds of player stand in for a person:
 - **Judges** takes a risky chip when what a good chip would add outweighs what a bust would throw away. Its boldness is a number: 1 is even-handed, 2 leans in, 0.5 hangs back.
 - **Flat** keeps drawing while the chance of a bust is under 10%, whatever is at stake.
 
-All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. With the kill in hand they draw on for gold only while nothing could bust them or take the kill away. At a market they patch up when hurt, buy a charm if they can, throw out plain 1s, then buy the best chips. With a Reckless chip drawn last and a bust possible, they weigh one more chip the same way they weigh a mark. Win rates, 400 runs per cell:
+All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. With the kill in hand they draw on for gold only while nothing could bust them or take the kill away. At a market they patch up when hurt, buy a charm if they can, throw out plain 1s, then buy the best chips. With a Reckless chip drawn last and a bust possible, they weigh one more chip the same way they weigh a mark. They read an enemy's attack as it stands, so the Wraith's and the Ogre's count for what they have grown to, and past the Ogre's tenth chip they weigh every further one. They do not plan around the Imp by ending on a chip they can spare, or save a big turn for the Drake's wind-up, so a person should beat them there too. Win rates, 400 runs per cell:
 
 | Player | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Never risks | 47% | 47% | 51% |
-| Judges, 0.5 | 63% | 63% | 74% |
-| Judges, 1 | 72% | 70% | 67% |
-| Judges, 2 | 72% | 75% | 59% |
-| Judges, 4 | 56% | 69% | 51% |
-| Flat 10% | 63% | 67% | 71% |
+| Never risks | 45% | 51% | 51% |
+| Judges, 0.5 | 63% | 61% | 71% |
+| Judges, 1 | 67% | 65% | 65% |
+| Judges, 2 | 69% | 69% | 57% |
+| Judges, 4 | 58% | 67% | 57% |
+| Flat 10% | 61% | 63% | 64% |
 
 What that says:
 
-- Never risking a bust loses about as often as it wins. Judged risk is worth between 23 and 28 points of win rate.
+- Never risking a bust loses about as often as it wins. Judged risk is worth between 18 and 24 points of win rate.
 - Each class has its own best nerve. The Wizard does best hanging back, because a bust costs health it cannot spare. The Knight and the Rogue do best leaning in.
-- A Knight run is about 40 turns, a Rogue run about 34 and a Wizard run about 28.
-- A won run earns about 28 gold. Shopping is worth 5 points of win rate to the Knight, 10 to the Rogue and 18 to the Wizard, measured against the same players walking past every market. The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
+- A Knight run is about 38 turns, a Rogue run about 31 and a Wizard run about 26.
+- A won run earns about 29 gold. Shopping is worth 11 points of win rate to the Knight, 7 to the Rogue and 16 to the Wizard, measured against the same players walking past every market. The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
 
-How strong the newer chip powers are: a run that starts with one extra red chip and one extra blue chip, with the offers left as they were before those powers existed (400 runs each, the judging player):
+What the enemies' rules cost, one at a time: the judging player again, 300 runs a cell, with every enemy at the health it has now.
+
+| Rules in play | Knight | Rogue | Wizard |
+| --- | --- | --- | --- |
+| All seven | 70% | 71% | 72% |
+| None | 84% | 75% | 81% |
+| Only the Golem's stone skin | 84% | 80% | 82% |
+| Only the Wraith's hunger | 78% | 73% | 76% |
+| Only the Imp's light fingers | 86% | 79% | 82% |
+| Only the Hag's regrowth | 80% | 74% | 77% |
+| Only the Drake's soft belly | 87% | 82% | 81% |
+| Only the Sentinel's stone skin | 83% | 74% | 78% |
+| Only the Ogre's temper | 81% | 75% | 74% |
+
+- A cell is good to about 3 points either way, so read the pattern and not the single numbers.
+- The Wraith's hunger costs the most for the Knight and the Rogue. The Ogre's temper costs the Wizard most, because a Wizard draws 20 chips a turn by the last act.
+- The Imp's light fingers and the Drake's soft belly are worth at least as much to you as they cost. The Imp takes bombs and weak chips as readily as good ones, and the Drake's doubled turn is a gift even at its higher health. Both are there to change how a turn is played, and a player who plays to them gains more than these stand-ins do.
+- Enemies with a rule have less health than they had before the rules went in (the Drake has more), which is why the "None" row sits above the table further up.
+
+How strong the newer chip powers are: a run that starts with one extra red chip and one extra blue chip, with the offers left as they were before those powers existed (400 runs each, the judging player, measured before enemies had rules of their own):
 
 | The two extra chips | Knight | Rogue |
 | --- | --- | --- |
@@ -196,7 +236,8 @@ How strong the newer chip powers are: a run that starts with one extra red chip 
 Where a turn's draws go, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
 
 - Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 18 in the last, and about 1 of them is drawn while anything left in the bag could bust.
-- Turns that hold nothing to weigh, meaning no risky chip and no landing on a mark, a closer or a banker: 19% of the Knight's in the first act and 11% in the last, 9% falling to 6% for the Rogue, and 35% falling to 10% for the Wizard.
+- Turns that hold nothing to weigh, meaning no risky chip, no landing on a mark, a closer or a banker, and no enemy rule putting a price on the turn: 19% of the Knight's in the first act and 6% in the last, 9% falling to 5% for the Rogue, and 34% falling to 8% for the Wizard.
+- An enemy's rule gives the turn something to weigh (the Imp's, the Drake's on a wind-up, the Ogre's once you are ten chips in) on about a fifth of turns in the second act and between a quarter and a third in the last.
 - These players stop on a mark, a closer or a banker in between a third and three fifths of their turns.
 - About one turn in four is the killing blow. Going further now pays in gold, but these players only do it when it is free.
 

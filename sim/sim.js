@@ -5,6 +5,7 @@
 //   node sim/sim.js --class wizard      one class only
 //   node sim/sim.js --items knight      how strong each piece of gear, spell and charm is for a class
 //   node sim/sim.js --taps              where a turn's draws go: how many could bust, how many turns hold nothing to weigh
+//                                       (no chip that could bust, no mark landed on, and no enemy rule putting a price on the turn)
 //
 // Three kinds of player:
 //   never risks   draws only while no chip left in the bag could bust
@@ -64,10 +65,12 @@ function judges(S, bold, think) {
   if (!E.canDraw(S)) return false;
   const f = E.forecast(S); if (f.kills) return greedy(S, f);
   if (holds(S, think)) return false;
+  // an enemy whose attack grows with every chip from here on: is stopping now better than drawing on?
+  const temper = E.trait(S, 'temper'); if (think && temper && S.drawn >= temper.at && E.intent(S).t === 'atk' && holds(S, think, true)) return false;
   const d = danger(S); if (d === 0) return true;
   if (think && E.payoff(S).reckless) return !holds(S, think, true);   // one more chip makes the last one count: worth the risk?
   if (!bold) return false;
-  const pool = S.bag.length ? S.bag : S.discard, it = E.intent(S), raw = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0)) : 0;
+  const pool = S.bag.length ? S.bag : S.discard, raw = E.attackNow(S);
   // what a bust throws away: a Wizard's health, or everyone else's whole turn
   const cost = S.spells ? HP * E.CLASSES[S.cls].backlash : f.dealt + HP * (raw - f.taken);
   // what a good chip adds, averaged over the bag: damage, and block only while something is still getting through
@@ -124,7 +127,7 @@ function shop(S) {
 function pickFence(S) { const g = S.offer.groups; let best = -1; g.forEach((x, i) => { if (!x.p && !x.e && x.v <= 2 && (best < 0 || x.v < g[best].v)) best = i; }); return best < 0 ? null : best; }
 function pickCamp(S) { const o = S.offer; if (S.maxHp - S.hp >= 10) return 'rest'; if (o.defuse >= 2) return 'defuse'; return o.sharpen.length ? 'sharpen' : 'rest'; }
 
-const newAct = () => ({ turns: 0, draws: 0, busts: 0, dealt: 0, took: 0, risky: 0, quiet: 0, dull: 0, stood: 0, held: 0, calm: 0, idle: 0, kills: 0, lapped: 0 });
+const newAct = () => ({ turns: 0, draws: 0, busts: 0, dealt: 0, took: 0, risky: 0, quiet: 0, dull: 0, stood: 0, held: 0, calm: 0, idle: 0, kills: 0, lapped: 0, asked: 0 });
 
 // who: { bold } or { theta }. opt.setup(S) changes the run before it starts; opt.chest(S, opts) picks from a chest (null leaves it).
 function playRun(seed, clsKey, who, opt = {}) {
@@ -133,15 +136,18 @@ function playRun(seed, clsKey, who, opt = {}) {
   for (let guard = 0; S.screen !== 'won' && S.screen !== 'lost' && guard < 1e5; guard++) {
     if (S.screen === 'fight') {
       const a = acts[S.path[S.at].act], foe0 = S.en.hp, me0 = S.hp, calm = E.intent(S).t !== 'atk'; let risky = 0, stood = 0, on = '';
+      // the enemy's own rule gives this turn something to weigh: a thief takes the chip you end on, a soft belly doubles what a bust throws away
+      const temper = E.trait(S, 'temper'); let asked = !!E.trait(S, 'thief') || E.wound(S) > 1;
       for (;;) {
         const was = on; on = E.canDraw(S) ? standing(S) : '';
         if (on && on !== was) stood++;                             // landed on something worth stopping for
+        if (temper && !calm && S.drawn >= temper.at && E.canDraw(S)) asked = true;   // every chip from here adds to its attack
         if (!keepDrawing(S, who, think)) break;
         const d = danger(S), ev = E.draw(S, rng); a.draws++;
         if (d > 0) risky++;                                        // a chip that could have ended the turn
         if (calm && ev.chip && ev.chip.k === 'def') a.idle++;      // block drawn with nothing to block
       }
-      a.turns++; a.risky += risky; a.stood += stood; if (!risky) a.quiet++; if (!risky && !stood) a.dull++; if (calm) a.calm++; if (S.busted) a.busts++;
+      a.turns++; a.risky += risky; a.stood += stood; if (!risky) a.quiet++; if (!risky && !stood && !asked) a.dull++; if (asked) a.asked++; if (calm) a.calm++; if (S.busted) a.busts++;
       if (!S.busted && S.en.hp > 0 && standing(S)) a.held++;       // stopped on a mark, a closer or an echo
       if (S.gear && !S.busted && ['atk', 'def'].some(k => S.fill[k] > S.gear[k].track.length)) a.lapped++;
       const tally = () => { a.dealt += foe0 - Math.max(0, S.en.hp); a.took += me0 - S.hp; }, won = () => { a.kills++; E.winFight(S, rng); };
@@ -189,7 +195,7 @@ if (require.main === module) {
     for (const c of (arg('class') ? [arg('class')] : Object.keys(E.CLASSES))) {
       const b = batch(c, { bold: best(c) });
       console.log(`\n${E.CLASSES[c].name}, judging at ${best(c)}, wins ${pct(b.win).trim()}`);
-      b.acts.forEach((a, i) => console.log(`  act ${i + 1}  ${f1(a.draws / a.turns).padStart(4)} chips a turn, ${f1(a.risky / a.turns)} could bust, ${f1(a.stood / a.turns)} landings on a mark  | turns with no risky chip ${pct(a.quiet / a.turns)}, with nothing to weigh ${pct(a.dull / a.turns)}  | stopped on a mark ${pct(a.held / a.turns)}  | killing turns ${pct(a.kills / a.turns)}` +
+      b.acts.forEach((a, i) => console.log(`  act ${i + 1}  ${f1(a.draws / a.turns).padStart(4)} chips a turn, ${f1(a.risky / a.turns)} could bust, ${f1(a.stood / a.turns)} landings on a mark  | turns with no risky chip ${pct(a.quiet / a.turns)}, with nothing to weigh ${pct(a.dull / a.turns)}  | stopped on a mark ${pct(a.held / a.turns)}  | the enemy's rule asking something ${pct(a.asked / a.turns)}  | killing turns ${pct(a.kills / a.turns)}` +
         `  | enemy not attacking ${pct(a.calm / a.turns)}` + (E.CLASSES[c].gear ? `, ${f1(a.idle / Math.max(1, a.calm))} blue chips drawn on those turns  | past the first lap ${pct(a.lapped / a.turns)}` : '')));
     }
   } else if (arg('items')) {

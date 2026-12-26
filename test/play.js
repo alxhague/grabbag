@@ -21,6 +21,12 @@ const mismatches = () => {
     if (num('val-bomb') !== S.bust) out.push(`bust row shows ${text('val-bomb')}, engine says ${S.bust}`);
     if (count('[data-lane="bomb"] .pill') !== S.lanes.bomb.length) out.push('bombs in the bust row');
     if (count('#charms .charm') !== S.charms.length) out.push('charms');
+    // the enemy: what its attack is worth right now (a trait can move it as you draw), its block, its rule and what it has pocketed
+    const plan = E.intent(S), rule = E.ENEMIES[S.en.key].trait, shown = document.querySelector('#plan .num').textContent.trim();
+    if (plan.t === 'atk' && parseInt(shown, 10) !== E.attackNow(S)) out.push(`its attack shows ${shown}, engine says ${E.attackNow(S)}`);
+    if ((num('foeBlk') || 0) !== S.en.block) out.push(`its block shows ${text('foeBlk')}, engine says ${S.en.block}`);
+    if (!!document.querySelector('#plan .trait') !== !!rule) out.push('the enemy\'s rule should show under its plan');
+    if (count('#plan .trait .chip') !== S.en.loot.length) out.push(`${count('#plan .trait .chip')} pocketed chips shown, engine says ${S.en.loot.length}`);
     const purse = E.purse(S);   // the coins this enemy has given up so far
     if (count('.lane.purse .coins .coin.on') !== purse.coins || num('val-purse') !== purse.coins) out.push(`purse shows ${count('.lane.purse .coins .coin.on')} coins, engine says ${purse.coins}`);
     if (S.spells) {

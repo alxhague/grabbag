@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grab Bag</title>
-<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler, a gambler and markets in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Block and damage you did not need fill a purse, and its gold buys chips, charms and a thinner bag at the market. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
+<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler, a gambler and markets in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Block and damage you did not need fill a purse, and its gold buys chips, charms and a thinner bag at the market. Most enemies have a rule of their own that changes what a good turn looks like. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@ body{background:var(--field);color:var(--ink);font-family:var(--body);font-weigh
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:.18rem solid var(--def);outline-offset:.15rem}
 .wrap{width:100%;max-width:26rem;margin:0 auto;padding:0 1rem}
-#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(11rem,1fr) auto auto auto;overflow:hidden}   /* a shake or a stamp must not widen the page */
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min-content,1fr) auto auto auto;overflow:hidden}   /* a shake or a stamp must not widen the page */
 .ico{width:1em;height:1em;fill:currentColor;flex:none;vertical-align:-.12em}
 
 /* ── their side ─────────────────────────────────────────── */
@@ -49,7 +49,8 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
   background:color-mix(in srgb,var(--on) 12%,transparent)}
 .tool:active{transform:scale(.95)}
 .gp{display:inline-flex;align-items:center;gap:.2rem;font-weight:700;white-space:nowrap} .gp .ico{font-size:.95em}
-.art{flex:1;min-height:0;display:grid;place-items:center;position:relative}
+.art{flex:1;min-height:2rem;display:grid;place-items:center;position:relative}   /* the board tightens before the enemy shrinks to a sliver */
+.bare .art{min-height:0}
 .art svg{position:absolute;inset:0;margin:auto;width:100%;height:100%;max-height:13rem;overflow:visible}
 .art svg .b{fill:var(--body)} .art svg .d{fill:color-mix(in srgb,var(--body) 72%,#000)} .art svg .l{fill:color-mix(in srgb,var(--body) 55%,#fff)}
 .art svg .w{fill:#fff} .art svg .k{fill:var(--ink)} .art svg .c{fill:var(--paper)}
@@ -77,6 +78,8 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .plan.atk .num{background:var(--atk)} .plan.brace .num{background:var(--def)}
 .plan p{margin:0;font-size:1.02rem;font-weight:600;line-height:1.15}
 .plan p small{display:block;font-size:.8rem;font-weight:500;opacity:.72;margin-top:.12rem}
+.plan p small.trait{opacity:1;font-weight:600;margin-top:.2rem;line-height:1.15}   /* the enemy's standing rule */
+.plan p small.trait .chip{font-size:.72rem;vertical-align:-.1em;margin-left:.15rem}
 .plan.pop .num{animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pop{from{transform:scale(.4)}}
 
@@ -428,12 +431,12 @@ const Engine = (() => {
   const Q = [1, 1, 1, 1, 2, 2, 3].map(v => ['bomb', v]);
   const CLASSES = {
     knight: {
-      name: 'Knight', hp: 46, limit: 7, refill: true, bust: 'stun', take: 2, offer: 4, gear: { atk: 'sword', def: 'shield' },
+      name: 'Knight', hp: 50, limit: 7, refill: true, bust: 'stun', take: 2, offer: 4, gear: { atk: 'sword', def: 'shield' },
       bag: Q.concat(rep(6, ['atk', 1]), rep(2, ['atk', 2]), rep(6, ['def', 1]), rep(2, ['def', 2])),
       blurb: 'Two long tracks and a big bag that refills every turn. Take two chips after every fight. A bust wastes the whole turn.',
     },
     rogue: {
-      name: 'Rogue', hp: 34, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 2, gear: { atk: 'shiv', def: 'cloak' },
+      name: 'Rogue', hp: 32, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 2, gear: { atk: 'shiv', def: 'cloak' },
       bag: [1, 1, 1, 2, 2, 3].map(v => ['bomb', v]).concat(rep(5, ['atk', 1]), [['atk', 2], ['atk', 2, 'closer']], rep(4, ['def', 1]), [['def', 2], ['def', 1, 'scout']]),
       blurb: 'A small bag that does not refill: what you draw stays out until it runs dry. Take two chips and sell one after every fight. Every bomb in your bust row adds 2 to your damage.',
     },
@@ -444,20 +447,30 @@ const Engine = (() => {
     },
   };
 
+  /* A trait is one standing rule that changes what a good turn looks like against that enemy. */
+  const TRAITS = {
+    hide:   { name: 'Stone skin',    text: t => `Starts every turn behind ${t.n} block.` },
+    hungry: { name: 'Bomb-hungry',   text: t => `+${t.n} to its attack for everything in your bust row.` },
+    thief:  { name: 'Light fingers', text: () => 'Pockets the last chip you draw each turn, until it dies.' },
+    regrow: { name: 'Regrowth',      text: t => `Regrows ${t.n} health at the end of every turn.` },
+    belly:  { name: 'Soft belly',    text: () => 'Takes double damage while it winds up.' },
+    temper: { name: 'Temper',        text: t => `+1 to its attack for every chip you draw past ${t.at} in a turn.` },
+  };
+
   /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers.
      Each act is a clear step up from the one before, and the Ogre is the hardest fight of the run. */
   const ENEMIES = {
     slime:    { name: 'Slime',    hp: 15,  ramp: 1, pattern: [A(5), A(5), B(3)] },
     bat:      { name: 'Bat',      hp: 20,  ramp: 1, pattern: [A(4), A(8), A(4)] },
     shroom:   { name: 'Sporecap', hp: 25,  ramp: 1, pattern: [H([1]), A(7), A(8)] },
-    golem:    { name: 'Golem',    hp: 42,  ramp: 2, pattern: [W(), A(15), B(6)] },
+    golem:    { name: 'Golem',    hp: 34,  ramp: 2, pattern: [W(), A(15), B(6)], trait: { t: 'hide', n: 2 } },
     crab:     { name: 'Crab',     hp: 51,  ramp: 1, pattern: [A(9), B(8), A(13)] },
-    wraith:   { name: 'Wraith',   hp: 58,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)] },
-    imp:      { name: 'Imp',      hp: 45,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)] },
-    hag:      { name: 'Hag',      hp: 78,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)] },
-    drake:    { name: 'Drake',    hp: 98,  ramp: 2, pattern: [W(), A(27), A(14)] },
-    sentinel: { name: 'Sentinel', hp: 90,  ramp: 1, pattern: [B(14), A(18), A(18)] },
-    ogre:     { name: 'Ogre',     hp: 200, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)] },
+    wraith:   { name: 'Wraith',   hp: 48,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)], trait: { t: 'hungry', n: 1 } },
+    imp:      { name: 'Imp',      hp: 45,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)], trait: { t: 'thief' } },
+    hag:      { name: 'Hag',      hp: 66,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)], trait: { t: 'regrow', n: 3 } },
+    drake:    { name: 'Drake',    hp: 114, ramp: 2, pattern: [W(), A(27), A(14)], trait: { t: 'belly' } },
+    sentinel: { name: 'Sentinel', hp: 84,  ramp: 1, pattern: [B(14), A(18), A(18)], trait: { t: 'hide', n: 5 } },
+    ogre:     { name: 'Ogre',     hp: 175, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)], trait: { t: 'temper', at: 10 } },
   };
   const ACTS = [
     { name: 'The meadow', pool: ['slime', 'bat', 'shroom'], end: 'golem' },
@@ -504,6 +517,7 @@ const Engine = (() => {
   const emptyLanes = () => ({ atk: [], def: [], bomb: [], mana: [] });
   const SPARE = ['fire', 'frost', 'bolt', 'any'], noSpare = () => ({ fire: 0, frost: 0, bolt: 0, any: 0 });
   const foe = S => ENEMIES[S.en.key];
+  const trait = (S, t) => { const tr = foe(S).trait; return tr && tr.t === t ? tr : null; };
   const charmsFor = S => Object.keys(CHARMS).filter(k => !has(S, k) && !(CHARMS[k].not || []).includes(S.cls));
 
   /* What a spell does, as numbers: used by the page to describe it and by cast() to do it. */
@@ -546,7 +560,7 @@ const Engine = (() => {
 
   function startFight(S, rng) {
     const key = S.path[S.at].foe, e = ENEMIES[key];
-    S.en = { key, hp: e.hp, maxHp: e.hp, block: 0, step: 0, chill: 0 };
+    S.en = { key, hp: e.hp, maxHp: e.hp, block: 0, step: 0, chill: 0, loot: [] };   // loot: chips a thief has pocketed this fight
     S.bag = S.chips.map(copy); S.discard = [];
     S.turn = 0; S.peek = null; S.keepBlk = 0; S.carry = 0; S.used = {}; S.offer = null;
     S.spent = { atk: [], def: [], spells: [] };   // marks and echoes used up this fight
@@ -565,6 +579,19 @@ const Engine = (() => {
     return it;
   }
 
+  /* What its attack is worth right now: its plan, what its trait adds for how this turn has gone, less any chill. 0 if it is not attacking. */
+  function attackNow(S, ahead) {
+    const it = intent(S, ahead); if (it.t !== 'atk') return 0;
+    const hungry = trait(S, 'hungry'), temper = trait(S, 'temper'); let n = it.n;
+    if (!ahead) {
+      if (hungry) n += hungry.n * S.lanes.bomb.length;
+      if (temper) n += Math.max(0, (S.drawn || 0) - temper.at);
+    }
+    return Math.max(0, n - (ahead ? 0 : S.en.chill || 0));
+  }
+  /* A soft belly takes double while the enemy winds up. */
+  const wound = S => (trait(S, 'belly') && intent(S).t === 'wind' ? 2 : 1);
+
   /* What a track is worth with `fill` spaces filled. A full track starts another lap: every space past the end is worth 1 more. */
   function worth(inst, fill) {
     const t = inst.track, n = t.length;
@@ -581,8 +608,9 @@ const Engine = (() => {
     S.turn++; S.tally.turns++;
     S.lanes = emptyLanes(); S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.dodge = false; S.done = false;
     S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.echo = []; S.spared = false; S.en.chill = 0;
-    const it = intent(S);
-    S.en.block = it.t === 'brace' ? it.n : 0;
+    S.drawn = 0; S.swiped = null;
+    const it = intent(S), hide = trait(S, 'hide');
+    S.en.block = (it.t === 'brace' ? it.n : 0) + (hide ? hide.n : 0);
     S.limit = baseLimit(S);
     S.turnLimit = Math.max(2, S.limit + (it.limit || 0) + (S.turn === 1 && has(S, 'hourglass') ? 2 : 0));
     if (cls(S).refill) { S.bag = S.bag.concat(S.discard); S.discard = []; S.peek = null; }
@@ -605,6 +633,7 @@ const Engine = (() => {
   }
 
   function strike(S, dmg) {
+    dmg *= wound(S);
     const was = S.en.hp, absorbed = Math.min(S.en.block, dmg), dealt = Math.min(S.en.hp, dmg - absorbed);
     S.en.block -= absorbed; S.en.hp -= dealt;
     const over = was > 0 && S.en.hp <= 0 ? dmg - absorbed - dealt : 0;   // damage past the killing blow goes in the purse
@@ -641,7 +670,7 @@ const Engine = (() => {
     if (S.peek != null) { i = S.bag.findIndex(c => c.id === S.peek); S.peek = null; }
     if (i < 0) i = Math.floor(rng() * S.bag.length);
     const c = S.bag.splice(i, 1)[0];
-    ev.chip = c; S.tally.draws++;
+    ev.chip = c; S.tally.draws++; S.drawn = (S.drawn || 0) + 1;
     if (c.k === 'bomb') drawBomb(S, c, ev, rng);
     else if (c.k === 'mana') drawMana(S, c, ev, rng);
     else drawGear(S, c, ev, rng);
@@ -800,11 +829,12 @@ const Engine = (() => {
   /* Stopping now: what lands and what gets through. */
   function forecast(S) {
     const p = payoff(S), it = intent(S);
-    const incoming = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0) - (p.echo ? p.echo.chill : 0)) : 0;
+    const incoming = Math.max(0, attackNow(S) - (p.echo ? p.echo.chill : 0));
     let dmg = p.dmg, spikes = 0;
     if (S.gear && gdef(S, 'def').spikes) { spikes = Math.min(gdef(S, 'def').spikes, Math.max(0, p.blk - incoming)); dmg += spikes; }
-    const dealt = Math.max(0, Math.min(S.en.hp, dmg - S.en.block)), kills = dealt >= S.en.hp && S.en.hp > 0;
-    const left = (kills ? dmg - S.en.block - S.en.hp + p.blk : p.dodge ? p.blk : Math.max(0, p.blk - incoming)) + (p.banker ? coinCost(S) : 0);   // what would go in the purse
+    const lands = dmg * wound(S);   // what reaches it, before its block
+    const dealt = Math.max(0, Math.min(S.en.hp, lands - S.en.block)), kills = dealt >= S.en.hp && S.en.hp > 0;
+    const left = (kills ? lands - S.en.block - S.en.hp + p.blk : p.dodge ? p.blk : Math.max(0, p.blk - incoming)) + (p.banker ? coinCost(S) : 0);   // what would go in the purse
     return { dmg, blk: p.blk, spikes, dealt, kills, incoming, dodge: p.dodge, taken: kills || p.dodge ? 0 : Math.max(0, incoming - p.blk),
       heal: Math.min(S.maxHp - S.hp, p.heal), drop: p.drop, mark: p.mark, echo: p.echo, banker: p.banker, left, coins: purse(S, left).coins - purse(S).coins };
   }
@@ -844,16 +874,17 @@ const Engine = (() => {
       S.dodgeAt = p.dodge ? p.at.def : -1;
       S.blk = r.blk; S.dodge = r.dodge; S.keepBlk = 0;
     }
+    if (trait(S, 'thief')) S.swiped = S.last;   // a thief has its eye on the last chip you drew
     S.last = null; S.done = true; S.echo = [];
     r.dead = S.en.hp <= 0;
     return r;
   }
 
   function enemyAct(S) {
-    const it = intent(S), r = { t: it.t, n: 0, blocked: 0, taken: 0, hex: [], dodged: false, riposte: 0, spare: 0, killed: false, dead: false };
+    const it = intent(S), r = { t: it.t, n: 0, blocked: 0, taken: 0, hex: [], dodged: false, riposte: 0, spare: 0, regrow: 0, killed: false, dead: false };
     let spare = S.blk;
     if (it.t === 'atk') {
-      r.n = Math.max(0, it.n - (S.en.chill || 0));
+      r.n = attackNow(S);
       if (S.dodge) { r.dodged = true; r.blocked = r.n; if (r.n > 0 && S.dodgeAt >= 0 && !gdef(S, 'def').lasting) S.spent.def.push(S.dodgeAt); }
       else { r.blocked = Math.min(S.blk, r.n); r.taken = r.n - r.blocked; S.hp -= r.taken; spare = S.blk - r.blocked; }
       if (!r.taken && r.n > 0 && has(S, 'riposte')) r.riposte = strike(S, 5).dealt;
@@ -863,15 +894,22 @@ const Engine = (() => {
     r.spare = spare; S.purse += spare; S.spared = true;   // block nothing hit goes in the purse
     const hx = it.t === 'hex' ? it.v : it.hex;
     if (hx) for (const v of hx) { const c = { id: S.nextId++, k: 'bomb', v, temp: true }; S.bag.push(c); r.hex.push(c); }
+    const regrow = trait(S, 'regrow');
+    if (regrow && S.en.hp > 0) { r.regrow = Math.min(regrow.n, S.en.maxHp - S.en.hp); S.en.hp += r.regrow; }
     if (S.hp <= 0) { S.hp = 0; r.dead = true; S.screen = 'lost'; }
     else if (S.en.hp <= 0) r.killed = true;
     return r;
   }
 
+  /* The turn is over: what you drew goes to the discard, except the chip a thief pockets. Returns that chip, if any. */
   function endTurn(S, rng) {
-    for (const k of ['atk', 'def', 'bomb', 'mana']) for (const c of S.lanes[k]) if (!c.ghost) S.discard.push(c);
+    let taken = null;
+    for (const k of ['atk', 'def', 'bomb', 'mana']) for (const c of S.lanes[k]) if (!c.ghost) { if (c.id === S.swiped) taken = c; else S.discard.push(c); }
+    if (S.swiped != null && !taken) { const i = S.discard.findIndex(c => c.id === S.swiped); if (i >= 0) taken = S.discard.splice(i, 1)[0]; }   // a bomb the lucky coin waved away
+    if (taken) S.en.loot.push(copy(taken));
     S.en.step++;
     startTurn(S, rng);
+    return taken;
   }
 
   /* ── between fights ── */
@@ -1081,10 +1119,10 @@ const Engine = (() => {
     S.screen = S.offer.type;
   }
 
-  return { ELEMENTS, MARKS, GEAR, CHARMS, SPELLS, POWERS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
+  return { ELEMENTS, MARKS, GEAR, CHARMS, SPELLS, POWERS, TRAITS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
     newRun, startFight, startTurn, intent, canDraw, draw, lastChip, gearOut, payoff, forecast, resolve, enemyAct, endTurn, winFight,
     nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, worth, nextFoe, baseLimit, has, isFight, charmsFor,
-    gearInst, marksOf, markAt, liveMark, echoes, echoOut, purse, coinCost, chipGroups, chipPrice, buy, leaveMarket };
+    gearInst, marksOf, markAt, liveMark, echoes, echoOut, purse, coinCost, chipGroups, chipPrice, buy, leaveMarket, attackNow, wound, trait };
 })();
 </script>
 <script id="screen">
@@ -1275,14 +1313,17 @@ const Engine = (() => {
   }
 
   /* ── what the enemy says it will do ── */
-  function planText(it, limit, chill) {
+  // `now` is what the attack is worth at this moment, when a trait or a chill has moved it off the plan.
+  function planText(it, limit, chill, now, soft) {
     const hex = it.t === 'hex' ? it.v : it.hex;
     const drop = hex ? `drops ${plural(hex.length, hex[0] + ' bomb')} in your bag` : '';
-    if (it.t === 'atk') return `Attacks for ${Math.max(0, it.n - chill)}` + (chill ? ` (chilled from ${it.n})` : '') + (it.limit ? ` and shrinks your bust row to ${limit}` : '') + (drop ? `, and ${drop}` : '');
+    if (it.t === 'atk') { const n = now == null ? Math.max(0, it.n - chill) : now; return `Attacks for ${n}` + (n > it.n ? ` (up from ${it.n})` : chill ? ` (chilled from ${it.n})` : '') + (it.limit ? ` and shrinks your bust row to ${limit}` : '') + (drop ? `, and ${drop}` : ''); }
     if (it.t === 'brace') return `Braces behind ${it.n} block` + (drop ? `, and ${drop}` : '');
-    if (it.t === 'wind') return 'Winds up. No attack this turn';
+    if (it.t === 'wind') return soft ? 'Winds up. It takes double this turn' : 'Winds up. No attack this turn';
     return drop.charAt(0).toUpperCase() + drop.slice(1);
   }
+  // An enemy's standing rule, as one line.
+  const traitLine = e => (e.trait ? `<b>${E.TRAITS[e.trait.t].name}.</b> ${E.TRAITS[e.trait.t].text(e.trait)}` : '');
   const planShort = it => (it.t === 'atk' ? `attacks for ${it.n}` : it.t === 'brace' ? `braces behind ${it.n}` : it.t === 'wind' ? 'winds up' : 'drops bombs in your bag');
 
   /* ── spells in words ── */
@@ -1335,11 +1376,13 @@ const Engine = (() => {
     $('foeHp').innerHTML = `${hp}<small> / ${e.hp}</small>`;
     $('foeBar').style.width = 100 * hp / e.hp + '%';
     const it = on ? E.intent(S) : e.pattern[0], nx = on ? E.intent(S, 1) : e.pattern[1 % e.pattern.length];
-    const hex = it.t === 'hex' ? it.v : null;
-    const num = it.t === 'atk' ? ico('sword') + Math.max(0, it.n - chill) : it.t === 'brace' ? ico('shield') + it.n : it.t === 'wind' ? ico('wait') : ico('burst') + (hex ? '+' + hex.length : '');
+    const hex = it.t === 'hex' ? it.v : null, now = on && S.screen === 'fight' ? E.attackNow(S) : null, soft = !!(e.trait && e.trait.t === 'belly');
+    const num = it.t === 'atk' ? ico('sword') + (now == null ? Math.max(0, it.n - chill) : now) : it.t === 'brace' ? ico('shield') + it.n : it.t === 'wind' ? ico('wait') : ico('burst') + (hex ? '+' + hex.length : '');
+    const loot = on && S.en.loot && S.en.loot.length ? ` It has ${S.en.loot.map(c => small(c)).join('')}` : '';   // what a thief has pocketed
     const plan = $('plan');
     plan.className = 'plan ' + it.t;
-    plan.innerHTML = S.screen === 'won' ? '' : `<span class="num">${num}</span><p>${planText(it, on ? S.turnLimit : Math.max(2, E.baseLimit(S) + (it.limit || 0)), chill)}.<small>Then it ${planShort(nx)}.</small></p>`;
+    plan.innerHTML = S.screen === 'won' ? '' : `<span class="num">${num}</span><p>${planText(it, on ? S.turnLimit : Math.max(2, E.baseLimit(S) + (it.limit || 0)), chill, now, soft)}.<small>Then it ${planShort(nx)}.</small>` +
+      (e.trait ? `<small class="trait">${traitLine(e)}${loot}</small>` : '') + '</p>';
   }
 
   // What is still in the bag for one row, as little chips.
@@ -1428,9 +1471,10 @@ const Engine = (() => {
   }
   // A crowded board must still fit the screen: drop the reminders first (they are all in the kit), then every rule line.
   function fitBoard() {
-    const b = document.body, app = $('app'), over = () => app.scrollHeight > app.clientHeight + 1;   // #app clips, so ask it what it holds
-    b.classList.remove('tight', 'tighter');
-    if (over()) { b.classList.add('tight'); if (over()) b.classList.add('tighter'); }
+    // #app clips, so ask it what it holds, and whether the buttons at the bottom still end inside it
+    const b = document.body, app = $('app'), over = () => app.scrollHeight > app.clientHeight + 1 || $('ctl').getBoundingClientRect().bottom > app.getBoundingClientRect().bottom + 0.5;
+    b.classList.remove('tight', 'tighter', 'bare');
+    if (over()) { b.classList.add('tight'); if (over()) { b.classList.add('tighter'); if (over()) b.classList.add('bare'); } }   // last of all, the enemy gives up its picture
   }
 
   const FIRST = {
@@ -1459,7 +1503,7 @@ const Engine = (() => {
       else if (S.spells) {
         const again = f.echo.list.length ? `${f.echo.list.map(i => E.SPELLS[S.spells[i].key].name).join(' and ')} again${f.dealt ? ` for&nbsp;<b class="a">${f.dealt}</b>` : ''}` : '';
         say = f.incoming ? `Stop now: ${again ? lower(again) + ', ' : ''}take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>&nbsp;of its ${f.incoming}.` : again ? `Stop now: ${lower(again)}.` : 'Nothing is coming at you this turn. Cast away.';
-      } else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.incoming ? (f.dodge ? ', and&nbsp;<b class="d">dodge</b>' : `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>`) : '') +
+      } else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.dealt && E.wound(S) > 1 ? ' (doubled)' : '') + (f.incoming ? (f.dodge ? ', and&nbsp;<b class="d">dodge</b>' : `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>`) : '') +
         (f.heal ? `, heal&nbsp;<b class="g">${f.heal}</b>` : '') + (f.drop ? ', shrink a bomb' : '') + '.';
     }
     $('say').innerHTML = `<span>${say}</span>`;
@@ -1578,6 +1622,7 @@ const Engine = (() => {
     if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
     return card('rules', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
       <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li>
+      <li><span>Some enemies have a rule of their own, written under their plan. It changes what a good turn looks like.</span></li>
       <li><span>Hold Draw to keep drawing while nothing in the bag could bust you. It lets go as soon as there is something to decide.</span></li></ul>
       <button class="go" data-open="pause">Back</button>`);
   }
@@ -1683,6 +1728,8 @@ const Engine = (() => {
       else if (p.banker) tell('banker', 'A Banker. Stop now and it puts a coin in the purse.');
       else if (t) tell(t, `On a ${markName(t)}. Stop now to ${markDoes(t, S.gear[k].key)}.`);
       else if (S.spells && ev.casts.length && p.echo.list.length) tell('echo', `${p.echo.list.map(i => E.SPELLS[S.spells[i].key].name).join(' and ')} carries a diamond. Stop now and it goes off again.`);
+      const temper = E.trait(S, 'temper');   // the chip that uses up its patience
+      if (!landed && temper && S.drawn === temper.at && E.intent(S).t === 'atk') tell('temper', `That is ${temper.at} chips. Every one from here adds 1 to its attack.`);
     }
     // One line of news a draw, most surprising first.
     const news = ev.flask ? 'Flask! That bomb goes back in the bag.'
@@ -1754,6 +1801,7 @@ const Engine = (() => {
       if (a.riposte) { told += ` Your riposte hits for&nbsp;<b class="a">${a.riposte}</b>.`; setTimeout(() => { flash(art, 'hit'); popNum(art, '−' + a.riposte, ''); Sfx.hit(a.riposte); }, 280); }
       if (drop) told += ` It ${drop}.`;
     } else told = a.t === 'wind' ? `The ${name} is winding up.` : a.t === 'brace' ? `The ${name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${name} ${drop}.`;
+    if (a.regrow) { told += ` It regrows ${a.regrow}.`; popNum(art, '+' + a.regrow, 'g'); }
     if (a.spare) told += ` ${a.spare} spare block goes in the purse.`;
     if (r.banked) told += ' Your Banker pays a coin.';
     if (a.hex.length) Sfx.bomb(2, 7);
@@ -1761,13 +1809,14 @@ const Engine = (() => {
     await sleep(a.t === 'atk' || a.hex.length ? 820 : 520); if (run !== epoch) return;
     if (a.dead) return loseSeq();
     if (a.killed) return winSeq();
-    E.endTurn(S, rnd); settle(); commit(); renderAll(); flash($('plan'), 'pop');
+    const taken = E.endTurn(S, rnd); settle(); commit(); renderAll(); flash($('plan'), 'pop');
+    if (taken) toast(`The ${name} pockets your ${taken.k === 'bomb' ? `${taken.v} bomb. Good riddance` : lower(chipTitle(taken))}.`);
   }
 
   function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(); }
 
   // Hold Draw to keep drawing while nothing in the bag could bust you. It lets go by itself the moment there is something to decide:
-  // a chip that could bust, a kill on offer, or landing on a mark, a closer or a spell that would echo.
+  // a chip that could bust, a kill on offer, landing on a mark, a closer or a spell that would echo, or an enemy whose attack grows with the next chip.
   // What you were already standing on when you pressed is yours to draw on from: only a new landing stops the hold.
   let holdT = 0, pressed = false, held = false, stoodOn = '';
   function standing() {
@@ -1777,6 +1826,7 @@ const Engine = (() => {
   }
   function freeDraw() {
     if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S) || risky() || E.forecast(S).kills) return false;
+    const temper = E.trait(S, 'temper'); if (temper && S.drawn >= temper.at && E.intent(S).t === 'atk') return false;
     const on = standing(); return !on || on === stoodOn;
   }
   function holdTick() { if (pressed && freeDraw()) { held = true; onDraw(); holdT = setTimeout(holdTick, 130); } }
@@ -1813,6 +1863,9 @@ const Engine = (() => {
     if (!s.echo) s.echo = [];
     if (typeof s.gold !== 'number') { s.gold = 0; s.purse = 0; s.loot = 0; }   // from before there was gold
     if (typeof s.tally.gold !== 'number') s.tally.gold = 0;
+    if (s.en && !s.en.loot) s.en.loot = [];   // from before enemies had traits: nothing pocketed yet, and count this turn's chips for a temper
+    if (typeof s.drawn !== 'number') s.drawn = s.lanes ? ['atk', 'def', 'bomb', 'mana'].reduce((n, k) => n + (s.lanes[k] || []).filter(c => !c.ghost).length, 0) : 0;
+    if (s.swiped === undefined) s.swiped = null;
     return s;
   }
   function start(data) {
