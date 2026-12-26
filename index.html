@@ -128,6 +128,8 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .pill.in{animation:land .26s .12s cubic-bezier(.2,1.7,.4,1) backwards}
 .pill.maybe{background:repeating-linear-gradient(-55deg,var(--c) 0 .26rem,color-mix(in srgb,var(--c) 55%,#fff) 0 .5rem)}
 .pill.over{background:var(--atk)}
+.pill.void{background:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--c) 45%,var(--card)) 0 .22rem,var(--card) 0 .44rem);box-shadow:inset 0 0 0 .12rem var(--c)}   /* a Reckless chip that does not count yet */
+.tg.hot{background:var(--atk)}
 .pill.blk{background:var(--bomb)}                                                                   /* a bomb that landed in gear */
 .pill.ghost:not(.blk){background:repeating-linear-gradient(90deg,var(--c) 0 .18rem,color-mix(in srgb,var(--c) 55%,#fff) 0 .36rem)}   /* carried over from last turn */
 
@@ -135,6 +137,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .pw{position:absolute;right:-.28rem;top:-.42rem;min-width:1rem;height:1rem;padding:0 .14rem;border-radius:.5rem;background:var(--paper);color:var(--ink);
   font:700 .6rem/1rem var(--body);font-style:normal;text-align:center;z-index:2;box-shadow:0 0 0 .08rem var(--ink)}
 .pw .ico{font-size:.66rem;vertical-align:-.1em}
+.pw.hot,.mk.hot{color:var(--atk)}   /* a volatile chip: its badge is the bust row's own mark, in red */
 .chip .pw{font-size:.34em;line-height:1.7em;height:1.7em;min-width:1.7em;right:-.5em;top:-.5em;border-radius:1em}
 .chip .pw .ico{font-size:1.1em}
 .pw.el{color:#fff;box-shadow:0 0 0 .08rem var(--paper)} .mk.el{width:1.05rem;height:1.05rem;border-radius:50%;justify-content:center;color:#fff}
@@ -413,9 +416,13 @@ const Engine = (() => {
   };
 
   const POWERS = {
-    closer: { name: 'Closer', text: 'Counts double if it is the last chip you draw.' },
-    douse:  { name: 'Douse',  text: 'Takes 1 off your bust row.' },
-    scout:  { name: 'Scout',  text: 'Shows you the next chip in the bag.' },
+    closer:   { name: 'Closer',   text: 'Counts double if it is the last chip you draw.' },
+    douse:    { name: 'Douse',    text: 'Takes 1 off your bust row.' },
+    scout:    { name: 'Scout',    text: 'Shows you the next chip in the bag.' },
+    volatile: { name: 'Volatile', text: 'A huge number, but it also adds 1 to your bust row.' },
+    twin:     { name: 'Twin',     text: 'Counts double if the chip before it was the same colour.' },
+    reckless: { name: 'Reckless', text: 'A big number, but it counts for nothing if it is the last chip you draw.' },
+    banker:   { name: 'Banker',   text: 'Worth a coin in the purse if it is the last chip you draw.' },
   };
 
   const Q = [1, 1, 1, 1, 2, 2, 3].map(v => ['bomb', v]);
@@ -463,13 +470,14 @@ const Engine = (() => {
 
   /* What is offered after a fight, by act: [value, extra, weight]. 'el' means a random element. */
   const TIERS = [
-    [[2, null, 5], [3, null, 2], [1, 'scout', 2], [1, 'douse', 2], [2, 'closer', 2], [1, 'el', 4], [2, 'el', 2]],
-    [[3, null, 5], [4, null, 2], [2, 'scout', 2], [2, 'douse', 2], [2, 'closer', 3], [2, 'el', 4], [3, 'el', 2]],
-    [[4, null, 5], [3, null, 2], [3, 'scout', 1], [3, 'douse', 2], [3, 'closer', 3], [3, 'el', 4], [4, 'el', 1]],
+    [[2, null, 5], [3, null, 2], [1, 'scout', 2], [1, 'douse', 2], [2, 'closer', 2], [1, 'el', 4], [2, 'el', 2], [6, 'volatile', 1], [2, 'twin', 2], [4, 'reckless', 2], [1, 'banker', 1]],
+    [[3, null, 5], [4, null, 2], [2, 'scout', 2], [2, 'douse', 2], [2, 'closer', 3], [2, 'el', 4], [3, 'el', 2], [7, 'volatile', 1], [3, 'twin', 2], [5, 'reckless', 2], [2, 'banker', 1]],
+    [[4, null, 5], [3, null, 2], [3, 'scout', 1], [3, 'douse', 2], [3, 'closer', 3], [3, 'el', 4], [4, 'el', 1], [8, 'volatile', 1], [4, 'twin', 2], [6, 'reckless', 2], [3, 'banker', 1]],
   ];
   const MANA = [[[1, 3], [2, 4]], [[2, 5], [3, 2]], [[2, 5], [3, 2]]];
+  const MANA_POWERS = ['volatile', 'banker'];   // the powers a mana chip can carry; a volatile one is worth 2 more
   const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, locket: 10, star: 2, echo: 1,   // star: what a diamond multiplies gear by; echo: how much of a spell goes off again
-    purse: 8, purseCost: 5,                                           // the most coins one fight can pay; a coin costs this fraction of the enemy's health in leftovers
+    manaPower: 0.25, purse: 8, purseCost: 5,                                           // the most coins one fight can pay; a coin costs this fraction of the enemy's health in leftovers
     cut: 4, cutStep: 2, patch: 8, patchPrice: 6, charmPrice: 15, spellPrice: 8 };   // market prices; each chip thrown out in one visit costs cutStep more than the last
 
   /* ── helpers ── */
@@ -484,7 +492,7 @@ const Engine = (() => {
     let r = rng() * t; for (const x of list) { r -= w(x); if (r < 0) return x; }
     return list[list.length - 1];
   }
-  const mk = (S, k, v, extra) => { const c = { id: S.nextId++, k, v }; if (extra) { if (ELEMENTS[extra] || extra === 'any') c.e = extra; else c.p = extra; } return c; };
+  const mk = (S, k, v, extra, p) => { const c = { id: S.nextId++, k, v }; if (extra) { if (ELEMENTS[extra] || extra === 'any') c.e = extra; else c.p = extra; } if (p) c.p = p; return c; };
   const marksOf = key => { const out = [], m = GEAR[key].marks || {}; for (const t in m) for (const at of m[t]) out.push({ at, t }); return out.sort((a, b) => a.at - b.at); };
   const gearInst = key => ({ key, track: GEAR[key].track.slice(), marks: marksOf(key) });
   /* The mark you would be standing on with `fill` spaces filled, on whichever lap that is. liveMark leaves out the ones used up this fight. */
@@ -606,7 +614,7 @@ const Engine = (() => {
   function douse(S) {   // takes one point off the bust row, from the newest bomb in it
     const b = S.lanes.bomb[S.lanes.bomb.length - 1]; if (!b) return null;
     b.b--; S.bust--;
-    if (b.b <= b.a) { S.lanes.bomb.pop(); S.discard.push(b); }
+    if (b.b <= b.a) { S.lanes.bomb.pop(); if (!b.ghost) S.discard.push(b); }
     return b;
   }
   function scout(S, rng, ev) {
@@ -626,7 +634,8 @@ const Engine = (() => {
   function draw(S, rng) {
     if (!canDraw(S)) return null;
     const ev = { chip: null, lane: null, from: 0, to: 0, wasted: 0, doused: null, peek: null, reshuffled: false, bust: false,
-      coin: false, caught: false, flask: false, el: null, casts: [], filled: [], spared: 0, poured: 0, turned: false, ping: 0, killed: false };
+      coin: false, caught: false, flask: false, el: null, casts: [], filled: [], spared: 0, poured: 0, turned: false, ping: 0, killed: false,
+      twin: false, spark: false };
     if (!S.bag.length) { S.bag = S.discard; S.discard = []; ev.reshuffled = true; }
     let i = -1;
     if (S.peek != null) { i = S.bag.findIndex(c => c.id === S.peek); S.peek = null; }
@@ -661,13 +670,25 @@ const Engine = (() => {
     if (has(S, 'spyglass') && !ev.bust && S.peek == null && S.bag.length) { const n = pick(S.bag, rng); S.peek = n.id; ev.peek = n; }
   }
 
+  /* A volatile chip's spark: 1 on the bust row that is not a bomb. It can bust you. */
+  function spark(S, ev) {
+    const a = S.bust; S.bust++; ev.spark = true;
+    S.lanes.bomb.push({ id: 'g' + S.nextId++, ghost: true, k: 'bomb', v: 1, a, b: a + 1 });
+    if (S.bust > S.turnLimit) { S.busted = true; ev.bust = true; S.tally.busts++; }
+  }
+  function landed(S, c, ev) {   // powers a gear chip and a mana chip share
+    if (c.p === 'volatile' && S.en.hp > 0) spark(S, ev);
+  }
+
   function drawGear(S, c, ev, rng) {
-    const k = c.k, v = c.v === 2 && has(S, 'whetstone') ? 3 : c.v;
+    const k = c.k, prev = lastChip(S); let v = c.v === 2 && has(S, 'whetstone') ? 3 : c.v;
+    if (c.p === 'twin' && prev && prev.k === k) { v *= 2; ev.twin = true; }   // the chip before it was the same colour
     ev.lane = k; ev.from = S.fill[k]; ev.to = ev.from + v;
     S.fill[k] = ev.to; c.a = ev.from; c.b = ev.to; S.lanes[k].push(c);
     if (c.e) { attune(S, k, c.e); ev.el = c.e; }
     if (c.p === 'douse') ev.doused = douse(S);
     if (c.p === 'scout') ev.peek = scout(S, rng, ev);
+    landed(S, c, ev);
   }
 
   /* One point of mana goes to the spell that is closest to finished and still has a slot for it. False if there is none. */
@@ -695,6 +716,7 @@ const Engine = (() => {
       moved = false;
       for (const e of SPARE) while (S.spare[e] > 0 && S.en.hp > 0 && place(S, e, ev, rng)) { S.spare[e]--; ev.poured++; moved = true; }
     }
+    landed(S, c, ev);
   }
 
   function cast(S, i, ev, rng) {
@@ -711,7 +733,7 @@ const Engine = (() => {
 
   function lastChip(S) {
     if (S.last == null) return null;
-    for (const k of ['atk', 'def', 'bomb']) { const c = S.lanes[k].find(x => x.id === S.last); if (c) return c; }
+    for (const k of ['atk', 'def', 'bomb', 'mana']) { const c = S.lanes[k].find(x => x.id === S.last); if (c) return c; }
     return null;
   }
 
@@ -726,7 +748,8 @@ const Engine = (() => {
     if (m && m.t === 'drop') notes.push({ t: 'drop' });
     if (fill > 0) {
       const edge = k === 'atk' ? cls(S).edge || 0 : 0;   // the Rogue's knack: bombs in the bust row sharpen the weapon
-      if (edge && S.lanes.bomb.length) { const n = edge * S.lanes.bomb.length; v += n; notes.push({ t: 'edge', n }); }
+      const bombs = edge ? S.lanes.bomb.length : 0;   // a volatile chip's spark sits in the bust row too, and counts
+      if (bombs) { const n = edge * bombs; v += n; notes.push({ t: 'edge', n }); }
       const chips = S.lanes[k].filter(c => !c.ghost).length;
       if (S.el[k].includes('bolt') && chips) { v += chips; notes.push({ t: 'bolt', n: chips }); }
       const home = k === 'atk' ? 'fire' : 'frost';
@@ -757,9 +780,11 @@ const Engine = (() => {
 
   /* What your gear is worth if you stopped right now (a Closer drawn last counts twice). */
   function payoff(S) {
-    if (S.spells) { const e = echoOut(S); return { fill: S.fill, dmg: e.dmg, blk: S.blk + e.blk, dodge: false, own: { atk: 0, def: 0 }, notes: { atk: [], def: [] }, closer: null, prism: false, mark: { atk: null, def: null }, heal: e.heal, drop: false, echo: e }; }
-    const f = { atk: S.fill.atk, def: S.fill.def }, last = lastChip(S); let closer = null;
+    const last = lastChip(S), banker = !!last && last.p === 'banker' && !S.busted;   // a Banker drawn last is worth a coin
+    if (S.spells) { const e = echoOut(S); return { fill: S.fill, dmg: e.dmg, blk: S.blk + e.blk, dodge: false, own: { atk: 0, def: 0 }, notes: { atk: [], def: [] }, closer: null, prism: false, mark: { atk: null, def: null }, heal: e.heal, drop: false, echo: e, banker, reckless: null }; }
+    const f = { atk: S.fill.atk, def: S.fill.def }; let closer = null, reckless = null;
     if (last && last.p === 'closer' && last.k !== 'bomb') { const to = f[last.k] + last.v; closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
+    if (last && last.p === 'reckless' && last.k !== 'bomb' && !last.ghost) { reckless = { k: last.k, from: f[last.k], to: last.a }; f[last.k] = last.a; }
     const a = gearOut(S, 'atk', f.atk), d = gearOut(S, 'def', f.def);
     let dmg = a.v, blk = d.v + (S.keepBlk || 0);
     if (S.el.def.includes('fire') && d.v) { const n = Math.floor(d.v / 2); dmg += n; d.notes.push({ t: 'burn', n }); }      // fire on armour: half its block also burns
@@ -769,7 +794,7 @@ const Engine = (() => {
     if (prism) { dmg += 8; blk += 8; }
     const heal = (a.mark === 'heart' ? MARKS.heart.heal : 0) + (d.mark === 'heart' ? MARKS.heart.heal : 0);
     return { fill: f, dmg, blk, dodge: d.dodge, own: { atk: a.v, def: d.v }, notes: { atk: a.notes, def: d.notes }, closer, prism,
-      mark: { atk: a.mark, def: d.mark }, at: { atk: a.at, def: d.at }, heal, drop: a.mark === 'drop' || d.mark === 'drop', echo: null };
+      mark: { atk: a.mark, def: d.mark }, at: { atk: a.at, def: d.at }, heal, drop: a.mark === 'drop' || d.mark === 'drop', echo: null, banker, reckless };
   }
 
   /* Stopping now: what lands and what gets through. */
@@ -779,14 +804,15 @@ const Engine = (() => {
     let dmg = p.dmg, spikes = 0;
     if (S.gear && gdef(S, 'def').spikes) { spikes = Math.min(gdef(S, 'def').spikes, Math.max(0, p.blk - incoming)); dmg += spikes; }
     const dealt = Math.max(0, Math.min(S.en.hp, dmg - S.en.block)), kills = dealt >= S.en.hp && S.en.hp > 0;
-    const left = kills ? dmg - S.en.block - S.en.hp + p.blk : p.dodge ? p.blk : Math.max(0, p.blk - incoming);   // what you would not need
+    const left = (kills ? dmg - S.en.block - S.en.hp + p.blk : p.dodge ? p.blk : Math.max(0, p.blk - incoming)) + (p.banker ? coinCost(S) : 0);   // what would go in the purse
     return { dmg, blk: p.blk, spikes, dealt, kills, incoming, dodge: p.dodge, taken: kills || p.dodge ? 0 : Math.max(0, incoming - p.blk),
-      heal: Math.min(S.maxHp - S.hp, p.heal), drop: p.drop, mark: p.mark, echo: p.echo, left, coins: purse(S, left).coins - purse(S).coins };
+      heal: Math.min(S.maxHp - S.hp, p.heal), drop: p.drop, mark: p.mark, echo: p.echo, banker: p.banker, left, coins: purse(S, left).coins - purse(S).coins };
   }
 
   /* Your turn ends. Gear goes off (spells already have). A bust stuns you, or burns a Wizard. */
   function resolve(S) {
-    const r = { dmg: 0, blk: 0, absorbed: 0, dealt: 0, heal: 0, mend: 0, shrunk: null, echo: [], backlash: 0, spikes: 0, dodge: false, closer: null, dead: false, lost: false };
+    const r = { dmg: 0, blk: 0, absorbed: 0, dealt: 0, heal: 0, mend: 0, shrunk: null, echo: [], backlash: 0, spikes: 0, dodge: false, closer: null, reckless: null, banked: false, dead: false, lost: false };
+    if (payoff(S).banker) { S.purse += coinCost(S); r.banked = true; }
     if (S.spells) {
       if (S.busted) { r.backlash = cls(S).backlash; S.hp -= r.backlash; if (S.hp <= 0) { S.hp = 0; r.lost = true; S.screen = 'lost'; } }
       else {
@@ -802,6 +828,7 @@ const Engine = (() => {
     else {
       const f = forecast(S), p = payoff(S);
       if (p.closer) { S.fill = p.fill; lastChip(S).b = p.closer.to; r.closer = p.closer; }
+      if (p.reckless) { S.fill = p.fill; r.reckless = p.reckless; }
       r.dmg = f.dmg; r.blk = p.blk; r.dodge = p.dodge; r.spikes = f.spikes;
       const hit = strike(S, r.dmg); r.absorbed = hit.absorbed; r.dealt = hit.dealt;
       const g = gdef(S, 'atk');
@@ -891,9 +918,10 @@ const Engine = (() => {
       if (unknown.length && rng() < CFG.spellOdds) opts.push({ spell: pick(unknown, rng) });
       const els = shuffle(['fire', 'frost', 'bolt'], rng);
       while (opts.length < n && guard++ < 60) {
-        const v = weighted(MANA[act], rng)[0], e = rng() < CFG.wildOdds ? 'any' : els[opts.length % 3];
-        if (seen.has(e + v)) continue;
-        seen.add(e + v); opts.push({ k: 'mana', v, e });
+        const e = rng() < CFG.wildOdds ? 'any' : els[opts.length % 3], p = e !== 'any' && rng() < CFG.manaPower ? pick(MANA_POWERS, rng) : null;
+        const v = weighted(MANA[act], rng)[0] + (p === 'volatile' ? 2 : 0);
+        if (seen.has(e + v + p)) continue;
+        seen.add(e + v + p); const o = { k: 'mana', v, e }; if (p) o.p = p; opts.push(o);
       }
     } else {
       const kinds = rng() < 0.5 ? ['atk', 'def'] : ['def', 'atk'];
@@ -909,7 +937,7 @@ const Engine = (() => {
   function takeChips(S, picks, rng) {
     for (const i of picks.slice(0, S.offer.take)) {
       const o = S.offer.opts[i]; if (!o) continue;
-      if (o.spell) S.spells.push(spellInst(o.spell)); else S.chips.push(mk(S, o.k, o.v, o.e || o.p));
+      if (o.spell) S.spells.push(spellInst(o.spell)); else S.chips.push(mk(S, o.k, o.v, o.e, o.p));
     }
     if (cls(S).fence) S.queue.unshift('fence');
     nextStop(S, rng);
@@ -937,7 +965,8 @@ const Engine = (() => {
   }
 
   /* The market: after each mini-boss, and at the last camp before the boss. Buy as much as your gold allows. */
-  const chipPrice = o => (o.k === 'mana' ? 2 + o.v + (o.e === 'any' ? 2 : 0) : 1 + o.v + (o.p ? 2 : 0) + (o.e ? 1 : 0));
+  const DISCOUNT = { volatile: 3, reckless: 1 };   // a number with a catch is priced as a smaller one
+  const chipPrice = o => (o.k === 'mana' ? 2 + o.v - (o.p === 'volatile' ? 2 : 0) + (o.e === 'any' ? 2 : 0) + (o.p ? 1 : 0) : 1 + o.v - (DISCOUNT[o.p] || 0) + (o.p && !DISCOUNT[o.p] ? 2 : 0) + (o.e ? 1 : 0));
   function offerMarket(S, rng) {
     const act = Math.min(2, S.path[S.at].act + 1), items = [], seen = new Set(); let guard = 0;   // its chips are a tier ahead of the free ones
     items.push({ kind: 'cut', price: CFG.cut });
@@ -958,7 +987,7 @@ const Engine = (() => {
     if (!it || it.sold || S.gold < it.price) return false;
     if (it.kind === 'cut') { if (!g || chipGroups(S).length < 2 || !dropChip(S, g)) return false; S.gold -= it.price; it.price += CFG.cutStep; return true; }
     if (it.kind === 'patch') { if (S.hp >= S.maxHp) return false; S.hp = Math.min(S.maxHp, S.hp + it.n); }
-    else if (it.kind === 'chip') S.chips.push(mk(S, it.chip.k, it.chip.v, it.chip.e || it.chip.p));
+    else if (it.kind === 'chip') S.chips.push(mk(S, it.chip.k, it.chip.v, it.chip.e, it.chip.p));
     else if (it.kind === 'spell') S.spells.push(spellInst(it.key));
     else addCharm(S, it.key);
     S.gold -= it.price; it.sold = true;
@@ -1095,6 +1124,7 @@ const Engine = (() => {
     heart: '<path d="M12 21C5.5 15.6 2 12.2 2 8.2a5.2 5.2 0 0 1 10-1.9 5.2 5.2 0 0 1 10 1.9c0 4-3.5 7.4-10 12.8z"/>',
     book: '<path d="M3 4.5C6 3.5 9 3.8 11 5.5v15c-2-1.7-5-2-8-1zM21 4.5c-3-1-6-.7-8 1v15c2-1.7 5-2 8-1z"/>',
     lap: '<path d="M12 4.4V1l5.2 4.6L12 10.2V6.9a5.1 5.1 0 1 0 5.1 5.1h2.5A7.6 7.6 0 1 1 12 4.4z"/>',
+    twin: '<circle cx="7.6" cy="12" r="5.6"/><circle cx="16.4" cy="12" r="5.6"/>',
     coin: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.4a6.6 6.6 0 1 1 0 13.2 6.6 6.6 0 0 1 0-13.2zm0 2.2a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z"/>',
   };
   const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -1182,11 +1212,12 @@ const Engine = (() => {
 
   /* ── small pieces ── */
   const kind = c => (c.k === 'mana' ? 'mana ' + c.e : c.k);
-  const glyph = c => (c.p === 'closer' ? '×2' : ico(c.p === 'scout' ? 'eye' : 'drop'));
+  const GLYPH = { scout: 'eye', douse: 'drop', volatile: 'burst', twin: 'twin', banker: 'coin' };
+  const glyph = c => (c.p === 'closer' ? '×2' : c.p === 'reckless' ? '!' : ico(GLYPH[c.p]));
   // The little badge a chip wears: its power, or the element it carries.
-  const pw = c => (c.p ? `<em class="pw">${glyph(c)}</em>` : c.e && c.k !== 'mana' ? `<em class="pw el ${c.e}">${ico(EL[c.e])}</em>` : '');
+  const pw = c => (c.p ? `<em class="pw${c.p === 'volatile' || c.p === 'reckless' ? ' hot' : ''}">${glyph(c)}</em>` : c.e && c.k !== 'mana' ? `<em class="pw el ${c.e}">${ico(EL[c.e])}</em>` : '');
   const chip = (c, badge) => `<span class="chip ${kind(c)}${c.temp ? ' temp' : ''}">${c.v}${badge ? pw(c) : ''}</span>`;
-  const small = c => chip(c) + (c.p ? `<em class="mk">${glyph(c)}</em>` : c.e && c.k !== 'mana' ? `<em class="mk el ${c.e}">${ico(EL[c.e])}</em>` : '');   // a chip with its extra written beside it
+  const small = c => chip(c) + (c.p ? `<em class="mk${c.p === 'volatile' || c.p === 'reckless' ? ' hot' : ''}">${glyph(c)}</em>` : c.e && c.k !== 'mana' ? `<em class="mk el ${c.e}">${ico(EL[c.e])}</em>` : '');   // a chip with its extra written beside it
   const flash = (el, cls) => { el.classList.remove('in', 'hit', 'lunge', 'gone', 'pop', 'bump', 'shake'); void el.offsetWidth; el.classList.add(cls); };
   const plural = (n, w) => (n === 1 ? `a ${w}` : `${['zero', 'one', 'two', 'three', 'four'][n] || n} ${w}s`);
   const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
@@ -1229,9 +1260,10 @@ const Engine = (() => {
   }
   const foeName = () => E.ENEMIES[foeNode().foe].name;
   const bombWorth = c => (c.v >= 3 && E.has(S, 'fuse') ? 2 : c.v);
-  // Would this bomb, drawn next, end the turn?
+  // Would this chip, drawn next, end the turn? A bomb that overfills the bust row, or a volatile chip when the row is full already.
   function wouldBust(c) {
     if (S.screen !== 'fight' || S.busted) return false;
+    if (c.k !== 'bomb') return c.p === 'volatile' && S.bust + 1 > S.turnLimit;
     if (c.v === 1 && E.has(S, 'coin') && !S.coin) return false;
     if (S.gear && !S.caught && c.v <= (E.GEAR[S.gear.def.key].catchBomb || 0)) return false;
     return S.bust + bombWorth(c) > S.turnLimit;
@@ -1239,7 +1271,7 @@ const Engine = (() => {
   // Could the next chip end the turn? (A chip you have been shown is the only one that counts.)
   function risky() {
     const pool = S.bag.length ? S.bag : S.discard, seen = S.peek != null ? S.bag.find(c => c.id === S.peek) : null;
-    return seen ? seen.k === 'bomb' && wouldBust(seen) : pool.some(c => c.k === 'bomb' && wouldBust(c));
+    return seen ? wouldBust(seen) : pool.some(wouldBust);
   }
 
   /* ── what the enemy says it will do ── */
@@ -1316,7 +1348,7 @@ const Engine = (() => {
     for (const c of src) if (c.k === k) { const key = [c.v, c.p || '', c.e || '', c.temp ? 't' : ''].join('|'); const g = groups.get(key) || { c, n: 0 }; g.n++; groups.set(key, g); }
     const list = [...groups.values()].sort((a, b) => (k === 'mana' ? order(a.c) - order(b.c) || a.c.v - b.c.v : a.c.v - b.c.v || order(a.c) - order(b.c) || (a.c.p || '').localeCompare(b.c.p || '')));
     if (!list.length) return `<span>${k === 'bomb' ? 'No bombs' : 'None'} left in the bag</span>`;
-    return '<span>In the bag</span>' + list.map(g => `<span class="tok${k === 'bomb' && wouldBust(g.c) ? ' hot' : ''}">${small(g.c)}${g.n > 1 ? `<u>×${g.n}</u>` : ''}</span>`).join('');
+    return '<span>In the bag</span>' + list.map(g => `<span class="tok${wouldBust(g.c) ? ' hot' : ''}">${small(g.c)}${g.n > 1 ? `<u>×${g.n}</u>` : ''}</span>`).join('');
   }
 
   // The little labels beside a gear's name that say why its number is what it is.
@@ -1334,6 +1366,7 @@ const Engine = (() => {
     if (find('edge')) out.push(`<em class="tg">${ico('burst')}+${find('edge').n}</em>`);
     if (find('kept')) out.push(`<em class="tg kept">+${find('kept').n} kept</em>`);
     if (p.prism) out.push('<em class="tg prism">prism +8</em>');
+    if (p.reckless && p.reckless.k === k) out.push('<em class="tg hot">draw again</em>');   // a Reckless chip drawn last does not count
     return out.join('');
   }
 
@@ -1344,7 +1377,8 @@ const Engine = (() => {
     const off = S.busted, val = off ? 0 : (k === 'atk' ? p.dmg : p.blk), el = S.el[k][S.el[k].length - 1];
     let h = `<div class="lane ${k}${off ? ' off' : ''}${el && !off ? ' el-' + el : ''}${lap ? ' lapped' : ''}" data-lane="${k}"><div class="lh">${ico(k === 'atk' ? 'sword' : 'shield')}<b>${g.name}</b><span class="tags">${lap ? `<em class="tg lap">lap ${lap + 1}</em>` : ''}${off ? '' : tagsHTML(k, p)}</span>` +
       `<span class="val" id="val-${k}">${val}<small>${k === 'atk' ? 'damage' : 'block'}</small></span></div><div class="track" style="grid-template-columns:repeat(${Math.max(12, n)},1fr)">`;
-    for (const c of S.lanes[k]) if (clip(c.b) > clip(c.a)) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.k === 'bomb' ? ' blk' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${clip(c.a) + 1}/${clip(c.b) + 1}">${c.k === 'bomb' ? `<em class="pw">${ico('burst')}</em>` : c.ghost ? '' : pw(c)}</b>`;
+    const hollow = !off && p.reckless && p.reckless.k === k ? S.last : null;   // the Reckless chip that does not count yet
+    for (const c of S.lanes[k]) if (clip(c.b) > clip(c.a)) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.k === 'bomb' ? ' blk' : ''}${c.id === hollow ? ' void' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${clip(c.a) + 1}/${clip(c.b) + 1}">${c.k === 'bomb' ? `<em class="pw">${ico('burst')}</em>` : c.ghost ? '' : pw(c)}</b>`;
     if (clip(shown) > clip(fill)) h += `<b class="pill maybe" style="grid-column:${clip(fill) + 1}/${clip(shown) + 1}"></b>`;
     const spent = (S.spent && S.spent[k]) || [];
     for (let i = 0; i < n; i++) {
@@ -1369,11 +1403,11 @@ const Engine = (() => {
     const L = S.turnLimit, over = S.bust > L, base = S.limit;
     let h = `<div class="lane bust" data-lane="bomb"><div class="lh">${ico('burst')}<b>Bust row</b><span class="tags">${L < base ? `<em class="tg">shrunk to ${L}</em>` : L > base ? `<em class="tg kept">${L} long this turn</em>` : ''}</span>` +
       `<span class="val" id="val-bomb" style="${over || S.bust === L ? 'color:var(--atk)' : ''}">${S.bust}<small>of ${L}</small></span></div><div class="track">`;
-    for (const c of S.lanes.bomb) h += `<b class="pill${c.b > L ? ' over' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${Math.min(c.a, L) + 1}/${Math.min(c.b, L + 1) + 1}"></b>`;
+    for (const c of S.lanes.bomb) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.b > L ? ' over' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${Math.min(c.a, L) + 1}/${Math.min(c.b, L + 1) + 1}"></b>`;
     for (let i = 0; i < L; i++) h += `<i class="slot${i < S.bust ? ' on' : ''}${i === S.bust - 1 && !over ? ' cur' : ''}" style="grid-column:${i + 1}"><span>${i + 1}</span></i>`;
     h += `<i class="slot boom${over ? ' on' : ''}" style="grid-column:${L + 1}">${ico('burst')}</i>`;
     const c = E.CLASSES[S.cls];
-    const rule = S.spells ? `Go past the end and you burn for ${c.backlash}. Your spells still count.` : 'Go past the end and the turn is wasted.' + (c.edge ? ` Every bomb here adds ${c.edge} to your damage.` : '');
+    const rule = S.spells ? `Go past the end and you burn for ${c.backlash}. Your spells still count.` : 'Go past the end and the turn is wasted.' + (c.edge ? ` Everything in this row adds ${c.edge} to your damage.` : '');
     return h + `</div><div class="rule">${rule}</div><div class="left">${leftHTML('bomb')}</div></div>`;
   }
 
@@ -1394,7 +1428,7 @@ const Engine = (() => {
   }
   // A crowded board must still fit the screen: drop the reminders first (they are all in the kit), then every rule line.
   function fitBoard() {
-    const b = document.body, over = () => document.documentElement.scrollHeight > innerHeight + 1;
+    const b = document.body, app = $('app'), over = () => app.scrollHeight > app.clientHeight + 1;   // #app clips, so ask it what it holds
     b.classList.remove('tight', 'tighter');
     if (over()) { b.classList.add('tight'); if (over()) b.classList.add('tighter'); }
   }
@@ -1459,7 +1493,7 @@ const Engine = (() => {
   const chipTitle = c => (c.k === 'mana' ? `${elName(c.e)} mana ${c.v}` : `${c.k === 'atk' ? 'Attack' : 'Shield'} ${c.v}`);
   function chipText(c) {
     const what = c.k === 'atk' ? 'weapon' : 'armour';
-    if (c.k === 'mana') return c.e === 'any' ? `Fills ${plural(c.v, 'slot')} of any element.` : `Fills ${plural(c.v, lower(elName(c.e)) + ' slot')} in your spells.`;
+    if (c.k === 'mana') return (c.e === 'any' ? `Fills ${plural(c.v, 'slot')} of any element.` : `Fills ${plural(c.v, lower(elName(c.e)) + ' slot')} in your spells.`) + (c.p ? ` <b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}` : '');
     if (c.p) return `<b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}`;
     if (c.e) return `<b>${elName(c.e)}.</b> Your ${what} takes it on for the turn: ${lower(E.ELEMENTS[c.e][c.k])}`;
     return `Fills your ${what} ${c.v}.`;
@@ -1633,6 +1667,7 @@ const Engine = (() => {
     if (c.k === 'bomb') { Sfx.bomb(S.bust, S.turnLimit); buzz(ev.bust ? [30, 40, 90] : 16); if (ev.coin || ev.flask) Sfx.lucky(); }
     else if (c.k === 'mana') { Sfx.mana(c.e, ev.filled.length); buzz(8); }
     else { Sfx.chip(c.k, ev.to); buzz(8); if (ev.el) Sfx.element(ev.el); }
+    if (ev.spark) { Sfx.bomb(S.bust, S.turnLimit); if (ev.bust) buzz([30, 40, 90]); }
     ev.casts.forEach(castFx);
     if (ev.ping) popNum(art, '−' + ev.ping, '');
     if (ev.turned) Sfx.turnOver();
@@ -1644,7 +1679,9 @@ const Engine = (() => {
     if (!ev.bust && !ev.killed) {
       const p = E.payoff(S), k = ev.lane === 'atk' || ev.lane === 'def' ? ev.lane : null, t = k ? p.mark[k] : null;
       const tell = (type, text) => { if ((prefs.seen[type] || 0) < 3) { prefs.seen[type] = (prefs.seen[type] || 0) + 1; store.set(PREFS, prefs); landed = text; } };
-      if (t) tell(t, `On a ${markName(t)}. Stop now to ${markDoes(t, S.gear[k].key)}.`);
+      if (p.reckless) tell('reckless', 'Reckless. It counts once you draw another chip.');
+      else if (p.banker) tell('banker', 'A Banker. Stop now and it puts a coin in the purse.');
+      else if (t) tell(t, `On a ${markName(t)}. Stop now to ${markDoes(t, S.gear[k].key)}.`);
       else if (S.spells && ev.casts.length && p.echo.list.length) tell('echo', `${p.echo.list.map(i => E.SPELLS[S.spells[i].key].name).join(' and ')} carries a diamond. Stop now and it goes off again.`);
     }
     // One line of news a draw, most surprising first.
@@ -1654,6 +1691,8 @@ const Engine = (() => {
       : prism ? 'Prism! All three elements: 8 damage and 8 block.'
       : ev.turned ? (ev.poured ? 'The book turns over and your spare mana pours in.' : 'Every spell cast. The book turns over.')
       : doused ? 'Doused. 1 off your bust row.'
+      : ev.twin ? 'Twin! Same colour twice running: it counts double.'
+      : ev.spark && once('spark') ? 'Volatile. That adds 1 to your bust row.'
       : S.gear && ev.lane && ev.lane !== 'bomb' && ev.to > S.gear[ev.lane].track.length && Math.floor((ev.to - 1) / S.gear[ev.lane].track.length) > Math.floor((Math.max(ev.from, 1) - 1) / S.gear[ev.lane].track.length) && once('lap' + ev.lane) ? `Your ${gearName(ev.lane)} is full. It goes round again.`
       : ev.spared && once('spare') ? 'No open slot for that. Spare mana waits for the book to turn.'
       : landed ? landed
@@ -1716,6 +1755,7 @@ const Engine = (() => {
       if (drop) told += ` It ${drop}.`;
     } else told = a.t === 'wind' ? `The ${name} is winding up.` : a.t === 'brace' ? `The ${name} held its guard.` + (drop ? ` It ${drop}.` : '') : `The ${name} ${drop}.`;
     if (a.spare) told += ` ${a.spare} spare block goes in the purse.`;
+    if (r.banked) told += ' Your Banker pays a coin.';
     if (a.hex.length) Sfx.bomb(2, 7);
     renderBoard(); renderFoe(); renderLive();
     await sleep(a.t === 'atk' || a.hex.length ? 820 : 520); if (run !== epoch) return;
@@ -1733,7 +1773,7 @@ const Engine = (() => {
   function standing() {
     if (S.screen !== 'fight' || S.busted) return '';
     const p = E.payoff(S);
-    return S.spells ? (p.echo.list.length ? 'e' + p.echo.list.join('.') : '') : (p.mark.atk ? 'a' + p.fill.atk : '') + (p.mark.def ? 'd' + p.fill.def : '') + (p.closer ? 'c' + S.last : '');
+    return (S.spells ? (p.echo.list.length ? 'e' + p.echo.list.join('.') : '') : (p.mark.atk ? 'a' + p.fill.atk : '') + (p.mark.def ? 'd' + p.fill.def : '') + (p.closer ? 'c' + S.last : '')) + (p.banker ? 'b' + S.last : '');
   }
   function freeDraw() {
     if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S) || risky() || E.forecast(S).kills) return false;

@@ -18,30 +18,33 @@ const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null
 const RUNS = +arg('runs') || 300, HP = 2;   // HP: how many points of damage dealt one point of your own health is worth to the judging player
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-// The chance that the next chip ends the turn.
+// The chance that the next chip ends the turn: a bomb that overfills the bust row, or a volatile chip when the row is already full.
 const bombWorth = (S, c) => (c.v >= 3 && E.has(S, 'fuse') ? 2 : c.v);
+const busts = (S, c) => (c.k === 'bomb' ? S.bust + bombWorth(S, c) > S.turnLimit : c.p === 'volatile' && S.bust + 1 > S.turnLimit);
 function danger(S) {
   const pool = S.bag.length ? S.bag : S.discard; if (!pool.length) return 1;
-  if (S.peek != null) { const p = S.bag.find(c => c.id === S.peek); if (p) return p.k === 'bomb' && S.bust + bombWorth(S, p) > S.turnLimit ? 1 : 0; }
-  return pool.filter(c => c.k === 'bomb' && S.bust + bombWorth(S, c) > S.turnLimit).length / pool.length;
+  if (S.peek != null) { const p = S.bag.find(c => c.id === S.peek); if (p) return busts(S, p) ? 1 : 0; }
+  return pool.filter(c => busts(S, c)).length / pool.length;
 }
 
 // What you are standing on that another chip could take away: a mark, a closer, or a spell waiting to echo. '' if nothing.
 function standing(S) {
   const p = E.payoff(S);
-  if (S.spells) return p.echo.list.length ? 'e' + p.echo.list.join('.') : '';
-  return (p.mark.atk ? 'a' + p.fill.atk : '') + (p.mark.def ? 'd' + p.fill.def : '') + (p.closer ? 'c' + S.last : '');
+  const banker = p.banker ? 'b' + S.last : '';
+  if (S.spells) return (p.echo.list.length ? 'e' + p.echo.list.join('.') : '') + banker;
+  return (p.mark.atk ? 'a' + p.fill.atk : '') + (p.mark.def ? 'd' + p.fill.def : '') + (p.closer ? 'c' + S.last : '') + banker;
 }
 // How a turn comes out, as one number: damage dealt, plus your own health gained or lost (each point worth HP points of damage).
 const LOOKS = 10;
 function outcome(T, en0, hp0) {
   const r = E.resolve(T);
   if (!r.dead && !r.lost) E.enemyAct(T);
-  return (en0 - Math.max(0, T.en.hp)) + HP * (T.hp - hp0) + (r.shrunk ? 3 : 0);
+  return (en0 - Math.max(0, T.en.hp)) + HP * (T.hp - hp0) + (r.shrunk ? 3 : 0) + (r.banked ? 2 : 0);
 }
 // Stay on what you are standing on? Compare stopping now with drawing on until something could bust you.
-function holds(S, think) {
-  if (!think || !standing(S)) return false;
+// `always` makes the comparison even with nothing underfoot: a Reckless chip drawn last asks the same question the other way round.
+function holds(S, think, always) {
+  if (!think || !(always || standing(S))) return false;
   const snap = JSON.stringify(S), en0 = S.en.hp, hp0 = S.hp;
   const now = outcome(JSON.parse(snap), en0, hp0);
   let sum = 0;
@@ -62,6 +65,7 @@ function judges(S, bold, think) {
   const f = E.forecast(S); if (f.kills) return greedy(S, f);
   if (holds(S, think)) return false;
   const d = danger(S); if (d === 0) return true;
+  if (think && E.payoff(S).reckless) return !holds(S, think, true);   // one more chip makes the last one count: worth the risk?
   if (!bold) return false;
   const pool = S.bag.length ? S.bag : S.discard, it = E.intent(S), raw = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0)) : 0;
   // what a bust throws away: a Wizard's health, or everyone else's whole turn
@@ -83,6 +87,7 @@ function flat(S, theta, think) {
   const f = E.forecast(S);
   if (f.kills) return greedy(S, f);
   if (holds(S, think)) return false;
+  if (think && danger(S) > 0 && E.payoff(S).reckless) return !holds(S, think, true);
   return danger(S) < (E.has(S, 'flask') && !S.used.flask ? Math.max(theta * 2.5, 0.3) : theta);
 }
 const keepDrawing = (S, who, think) => (who.theta != null ? flat(S, who.theta, think) : judges(S, who.bold, think));
@@ -96,8 +101,9 @@ function pickChips(S) {
       const m = E.bookMath(S, c.spell);
       return Math.min(...Object.keys(m.need).filter(e => m.need[e]).map(e => (m.have[e] + m.have.any / 3) / m.need[e])) >= 1.5 ? 6 : 1;
     }
-    if (c.k === 'mana') return c.e === 'any' ? c.v + 1.2 : c.v + 2 * need[c.e] / (tot[c.e] + 2);
-    return c.v + (c.p ? 1 : 0) + (c.e ? 1.3 : 0) + (tot[c.k] <= tot[c.k === 'atk' ? 'def' : 'atk'] ? 0.6 : 0);
+    const power = { volatile: -4, reckless: -1.5, twin: 1, banker: 0.5 }[c.p];   // what a power is worth on top of the number, roughly
+    if (c.k === 'mana') return (c.e === 'any' ? c.v + 1.2 : c.v + 2 * need[c.e] / (tot[c.e] + 2)) + (power || 0);
+    return c.v + (power != null ? power : c.p ? 1 : 0) + (c.e ? 1.3 : 0) + (tot[c.k] <= tot[c.k === 'atk' ? 'def' : 'atk'] ? 0.6 : 0);
   };
   return o.opts.map((c, i) => [score(c), i]).sort((a, b) => b[0] - a[0]).slice(0, o.take).map(x => x[1]);
 }

@@ -83,6 +83,36 @@ A track never runs out: past its last space it starts another lap, and each spac
 
 **The Wizard's diamonds** sit on spells: Firebolt, Fireball, Ice wall, Prismatic ray and Meteor. If one of them is the last spell you cast before you stop, it goes off a second time. Once a fight for each.
 
+## Chips
+
+A chip is a colour and a number. Some carry a power as well, shown as a badge:
+
+| Power | What it does |
+| --- | --- |
+| Closer | Counts double if it is the last chip you draw. |
+| Scout | Shows you the next chip in the bag. |
+| Douse | Takes 1 off your bust row. |
+| Twin | Counts double if the chip before it was the same colour. |
+| Reckless | A big number, but it counts for nothing if it is the last chip you draw. |
+| Volatile | A huge number, but it also adds 1 to your bust row. That spark can bust you, and it counts for the Rogue's knack. |
+| Banker | Worth a coin in the purse if it is the last chip you draw. |
+
+Twin, Reckless, Volatile and Banker turn up among the chips fights offer, and at the market. Reckless and Volatile numbers run 2 and 4 above the plain chip of the same act. The Wizard's mana can be Volatile or a Banker.
+
+**Elements.** Some chips carry fire, frost or lightning instead. The gear a chip lands in takes on its element for the rest of the turn, and the next elemental chip replaces it.
+
+| | On a weapon | On armour |
+| --- | --- | --- |
+| Fire | Half again as much damage | Half its block also burns the attacker |
+| Frost | Half its damage also blocks | Half again as much block |
+| Lightning | +1 damage for every chip in it | +1 block for every chip in it |
+
+Two charms turn that into combos: the Alloy ring lets gear hold two elements at once, and the Prism pays 8 damage and 8 block for drawing all three in one turn.
+
+## Charms
+
+Charms last the whole run: Flask, Lucky coin, Whetstone, Fuse cutter, Hourglass, Heart locket, Spyglass, Alloy ring, Prism, Riposte ring, Deep pockets, Shrapnel. What each does is in the `CHARMS` table. The Wizard is not offered the Alloy ring or the Prism, and the Rogue is not offered Deep pockets.
+
 ## The purse and the market
 
 The purse is a third cauldron, and it keeps its fill from turn to turn. What you don't need goes in it:
@@ -101,18 +131,6 @@ A market follows each mini-boss, and there is one beside the last camp. Buy as m
 | Three chips, a tier ahead of the ones fights give | 1 + the chip's number, +2 for a power, +1 for an element. Mana is 2 + its number, +2 if wild. |
 | A spell (Wizard only) | 8 |
 | A charm | 15 |
-
-**Elements.** Some chips carry fire, frost or lightning. The gear a chip lands in takes on its element for the rest of the turn, and the next elemental chip replaces it.
-
-| | On a weapon | On armour |
-| --- | --- | --- |
-| Fire | Half again as much damage | Half its block also burns the attacker |
-| Frost | Half its damage also blocks | Half again as much block |
-| Lightning | +1 damage for every chip in it | +1 block for every chip in it |
-
-Two charms turn that into combos: the Alloy ring lets gear hold two elements at once, and the Prism pays 8 damage and 8 block for drawing all three in one turn.
-
-**Charms** last the whole run: Flask, Lucky coin, Whetstone, Fuse cutter, Hourglass, Heart locket, Spyglass, Alloy ring, Prism, Riposte ring, Deep pockets, Shrapnel. What each does is in the `CHARMS` table. The Wizard is not offered the Alloy ring or the Prism, and the Rogue is not offered Deep pockets.
 
 ## Changing it
 
@@ -140,29 +158,46 @@ Three kinds of player stand in for a person:
 - **Judges** takes a risky chip when what a good chip would add outweighs what a bust would throw away. Its boldness is a number: 1 is even-handed, 2 leans in, 0.5 hangs back.
 - **Flat** keeps drawing while the chance of a bust is under 10%, whatever is at stake.
 
-All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. With the kill in hand they draw on for gold only while nothing could bust them or take the kill away. At a market they patch up when hurt, buy a charm if they can, throw out plain 1s, then buy the best chips. Win rates, 400 runs per cell:
+All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. With the kill in hand they draw on for gold only while nothing could bust them or take the kill away. At a market they patch up when hurt, buy a charm if they can, throw out plain 1s, then buy the best chips. With a Reckless chip drawn last and a bust possible, they weigh one more chip the same way they weigh a mark. Win rates, 400 runs per cell:
 
 | Player | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Never risks | 44% | 47% | 54% |
-| Judges, 0.5 | 61% | 61% | 77% |
-| Judges, 1 | 71% | 69% | 74% |
-| Judges, 2 | 74% | 76% | 59% |
-| Judges, 4 | 61% | 69% | 54% |
-| Flat 10% | 61% | 72% | 70% |
+| Never risks | 47% | 47% | 51% |
+| Judges, 0.5 | 63% | 63% | 74% |
+| Judges, 1 | 72% | 70% | 67% |
+| Judges, 2 | 72% | 75% | 59% |
+| Judges, 4 | 56% | 69% | 51% |
+| Flat 10% | 63% | 67% | 71% |
 
 What that says:
 
-- Never risking a bust loses about as often as it wins. Judged risk is worth between 23 and 30 points of win rate.
+- Never risking a bust loses about as often as it wins. Judged risk is worth between 23 and 28 points of win rate.
 - Each class has its own best nerve. The Wizard does best hanging back, because a bust costs health it cannot spare. The Knight and the Rogue do best leaning in.
-- A Knight run is about 41 turns, a Rogue run about 34 and a Wizard run about 28.
-- A won run earns about 28 gold. Shopping is worth 9 points of win rate to the Knight and the Rogue and 18 to the Wizard, measured against the same players walking past every market (300 runs each). The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
+- A Knight run is about 40 turns, a Rogue run about 34 and a Wizard run about 28.
+- A won run earns about 28 gold. Shopping is worth 5 points of win rate to the Knight, 10 to the Rogue and 18 to the Wizard, measured against the same players walking past every market. The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
+
+How strong the newer chip powers are: a run that starts with one extra red chip and one extra blue chip, with the offers left as they were before those powers existed (400 runs each, the judging player):
+
+| The two extra chips | Knight | Rogue |
+| --- | --- | --- |
+| None | 74% | 76% |
+| Plain 2s | 84% | 88% |
+| Plain 3s | 87% | 89% |
+| Twin 2s | 87% | 89% |
+| Reckless 4s | 91% | 90% |
+| Volatile 6s | 88% | 84% |
+| Banker 1s | 78% | 80% |
+
+- A Reckless 4 is a little better than a plain 3, the best plain chip of the first act: these players are seldom forced to stop right after one, and they weigh one more chip when they are.
+- A Volatile 6 is about a plain 3 for the Knight and a little under a plain 2 for the Rogue, whose bust row is shorter. Its spark is expensive: at 4 it lifted the Knight only from 74% to 77%, where a plain 2 lifts it to 84%.
+- A Banker is a weak chip that pays in gold, which this table does not count.
+- For the Wizard, volatile mana was a poor pick at every number tried (78% to 80%, against 89% for plain 2s), because big mana chips overflow into spare.
 
 Where a turn's draws go, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
 
 - Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 18 in the last, and about 1 of them is drawn while anything left in the bag could bust.
-- Turns that hold nothing to weigh, meaning no risky chip and no landing on a mark: 19% of the Knight's in the first act and 9% in the last, 9% falling to 5% for the Rogue, and 40% falling to 27% for the Wizard, who has fewer diamonds.
-- These players stop on a mark in between a third and three fifths of their turns.
+- Turns that hold nothing to weigh, meaning no risky chip and no landing on a mark, a closer or a banker: 19% of the Knight's in the first act and 11% in the last, 9% falling to 6% for the Rogue, and 35% falling to 10% for the Wizard.
+- These players stop on a mark, a closer or a banker in between a third and three fifths of their turns.
 - About one turn in four is the killing blow. Going further now pays in gold, but these players only do it when it is free.
 
 ## Testing the page

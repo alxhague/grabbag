@@ -40,6 +40,7 @@ const mismatches = () => {
         if (count(`[data-lane="${k}"] .pill:not(.maybe)`) !== S.lanes[k].filter(c => clip(c.b) > clip(c.a)).length) out.push(`chips in the ${k} track`);
         if (count(`[data-lane="${k}"] .slot.on`) !== clip(p.fill[k])) out.push(`spaces lit in the ${k} track`);
         if (!!document.querySelector(`[data-lane="${k}"] .tg.lap`) !== lap > 0) out.push(`lap label on the ${k} track`);
+        if (count(`[data-lane="${k}"] .pill.void`) !== (!S.busted && p.reckless && p.reckless.k === k ? 1 : 0)) out.push(`a Reckless chip drawn last should show hollow on the ${k} track`);
         // marks: every lap shows the same ones, a used one is dimmed, and the one you stand on is named beside the gear
         const inst = S.gear[k], lane = document.querySelector(`[data-lane="${k}"]`), kinds = ['star', 'heart', 'drop'];
         const drawn = [...lane.querySelectorAll('.slot')].map(el => (kinds.find(t => el.classList.contains(t)) || '') + (el.classList.contains('used') ? '!' : '')).join(',');
@@ -53,6 +54,7 @@ const mismatches = () => {
   if (document.getElementById('sheet').classList.contains('on') !== (S.screen !== 'fight')) out.push(`sheet is wrong for screen ${S.screen}`);
   if (document.documentElement.scrollHeight > innerHeight + 1) out.push('page is taller than the screen');
   if (innerWidth > visualViewport.width + 1) out.push('page is laid out wider than the screen');
+  if (document.getElementById('ctl').getBoundingClientRect().bottom > innerHeight + 1) out.push('the buttons run off the bottom of the screen');
   return out;
 };
 
