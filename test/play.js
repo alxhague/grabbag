@@ -25,6 +25,10 @@ const mismatches = () => {
       if (num('val-def') !== S.blk) out.push(`block shows ${text('val-def')}, engine says ${S.blk}`);
       if (count('.lane.book .pip.on') !== lit) out.push(`${count('.lane.book .pip.on')} slots lit, engine says ${lit}`);
       if (count('.lane.book .spell') !== S.spells.length) out.push('spell rows');
+      // a spell with a diamond shows it, dimmed once it has echoed this fight; the ones waiting to echo are lit
+      if (count('.lane.book .pip.echo') !== S.spells.filter(E.echoes).length) out.push('diamonds on the spells');
+      if (count('.lane.book .pip.echo.used') !== S.spent.spells.filter(i => E.echoes(S.spells[i])).length) out.push('used diamonds on the spells');
+      if (count('.lane.book .spell.echo') !== (S.busted ? 0 : p.echo.list.length)) out.push(`${count('.lane.book .spell.echo')} spells waiting to echo, engine says ${p.echo.list.length}`);
     } else {
       if (!S.busted && num('val-atk') !== p.dmg) out.push(`damage shows ${text('val-atk')}, engine says ${p.dmg}`);
       if (!S.busted && num('val-def') !== p.blk) out.push(`block shows ${text('val-def')}, engine says ${p.blk}`);
@@ -33,6 +37,13 @@ const mismatches = () => {
         if (count(`[data-lane="${k}"] .pill:not(.maybe)`) !== S.lanes[k].filter(c => clip(c.b) > clip(c.a)).length) out.push(`chips in the ${k} track`);
         if (count(`[data-lane="${k}"] .slot.on`) !== clip(p.fill[k])) out.push(`spaces lit in the ${k} track`);
         if (!!document.querySelector(`[data-lane="${k}"] .tg.lap`) !== lap > 0) out.push(`lap label on the ${k} track`);
+        // marks: every lap shows the same ones, a used one is dimmed, and the one you stand on is named beside the gear
+        const inst = S.gear[k], lane = document.querySelector(`[data-lane="${k}"]`), kinds = ['star', 'heart', 'drop'];
+        const drawn = [...lane.querySelectorAll('.slot')].map(el => (kinds.find(t => el.classList.contains(t)) || '') + (el.classList.contains('used') ? '!' : '')).join(',');
+        const want = inst.track.map((v, i) => { const m = inst.marks.find(x => x.at === i); return m ? m.t + (S.spent[k].includes(i) ? '!' : '') : ''; }).join(',');
+        if (drawn !== want) out.push(`marks on the ${k} track: ${drawn} drawn, engine says ${want}`);
+        if (!S.busted && !!lane.querySelector('.tg.star') !== (p.mark[k] === 'star')) out.push(`diamond label on the ${k} track`);
+        if (!S.busted && !!lane.querySelector('.tg.heal') !== (p.mark[k] === 'heart')) out.push(`heart label on the ${k} track`);
       }
     }
   }
@@ -48,7 +59,8 @@ const view = theta => {
   const worth = c => (c.v >= 3 && E.has(S, 'fuse') ? 2 : c.v), pool = S.bag.length ? S.bag : S.discard;
   let danger = pool.length ? pool.filter(c => c.k === 'bomb' && S.bust + worth(c) > S.turnLimit).length / pool.length : 1;
   if (S.peek != null) { const p = S.bag.find(c => c.id === S.peek); if (p) danger = p.k === 'bomb' && S.bust + worth(p) > S.turnLimit ? 1 : 0; }
-  return { screen: 'fight', at: S.at, draw: E.canDraw(S) && !E.forecast(S).kills && danger < theta };
+  const p = E.payoff(S), marked = S.spells ? p.echo.list.length > 0 : !!(p.mark.atk || p.mark.def);   // standing on a mark: stop there some of the time
+  return { screen: 'fight', at: S.at, draw: E.canDraw(S) && !E.forecast(S).kills && danger < theta && !(marked && Math.random() < 0.4) };
 };
 
 (async () => {

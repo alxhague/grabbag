@@ -11,7 +11,8 @@ The whole game is `index.html`. Open it in a browser and play: no build step, no
 - Black chips are bombs and fill the bust row. Go past the end of it and the turn is wasted: no damage and no block.
 - When you stop, your weapon hits for the number in its last filled space, your armour blocks the same way, and then the enemy does what it said it would.
 - A track never runs out. Fill it and it starts another lap, with every space worth 1 more than the one before.
-- Hold **Draw** to keep drawing while nothing left in the bag could bust you. It lets go when there is something to decide: a chip that could bust you, a diamond you are standing on, a closer, or a killing blow.
+- Some spaces are marked. Stop exactly on one and it pays out: a diamond doubles the gear, a heart heals, a drop shrinks a bomb. Each mark works once a fight.
+- Hold **Draw** to keep drawing while nothing left in the bag could bust you. It lets go when there is something to decide: a chip that could bust you, a mark you have just landed on, a closer, or a killing blow.
 - The run saves itself after every chip, so you can leave at any point. **Pause**, then **Save and exit**, goes back to the start screen, where you can continue the run or start another in its place.
 
 ## A run
@@ -24,7 +25,7 @@ Thirteen stops in three acts. Nine of them are fights: each act has two ordinary
 | Mini-boss | Win and you heal 6, open a chest and take one thing from it, then add chips. The chest holds a weapon, an armour and a charm, or spells and charms for the Wizard. |
 | Fork | Once an act. Choose one of two stops drawn from the four below. |
 | Camp | Rest (heal 12), defuse (your biggest bomb drops by 1) or sharpen (your two lowest chips go up by 1). There is always one before the boss. |
-| Smith | One of two jobs on your gear: hone (+1 on every space) or mark (add a diamond). For the Wizard: empower a spell (half again as strong) or quicken a long one (one slot fewer). |
+| Smith | One of two jobs on your gear: hone (+1 on every space) or mark (one more diamond). For the Wizard: empower a spell (half again as strong), quicken a long one (one slot fewer) or etch a diamond on one. |
 | Peddler | Take one of three charms. |
 | Gambler | Three chips out of your own bag. No bombs wins a charm. A bomb costs 5 health. |
 
@@ -32,7 +33,7 @@ Thirteen stops in three acts. Nine of them are fights: each act has two ordinary
 
 | | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Health | 46 | 30 | 34 |
+| Health | 46 | 34 | 34 |
 | Bust row | 7 | 6 | 7 |
 | Starts with | Sword and shield | Shiv and cloak | Firebolt, Frost ward, Spark |
 | The bag | Refills every turn | Does not refill: drawn chips stay out until it is empty | Refills every turn |
@@ -44,33 +45,41 @@ Thirteen stops in three acts. Nine of them are fights: each act has two ordinary
 
 ## Gear
 
-Gear is a track plus one rule. Every track is twelve spaces, apart from the cloak's eight. A diamond is a space you can stop on exactly.
+Gear is a track, some marks and one rule. Every track is twelve spaces, apart from the cloak's eight.
 
-A track never runs out: past its last space it starts another lap, and each space from there on is worth 1 more than the one before, so a sword that has gone round once reads 13, 14, 15. Diamonds are on the first lap only.
+A track never runs out: past its last space it starts another lap, and each space from there on is worth 1 more than the one before, so a sword that has gone round once reads 13, 14, 15.
 
-| Weapon | Track | Rule |
-| --- | --- | --- |
-| Sword | 1 to 12 | None. The Knight's starter. |
-| Shiv | 1 to 12 | None. The Rogue's starter. |
-| Dagger | 2 4 6 8 9 10 11 12 13 14 15 16 | Double for the first four spaces. |
-| Warhammer | 0 0 0 0 7 8 10 12 14 16 18 20 | Nothing until space 5. |
-| Rapier | 1 to 12, diamonds on 4, 8, 12 | Stop on a diamond to hit twice. |
-| Flail | 1 to 12 | Every bomb you draw also fills it by 1. |
-| Chain whip | 1 to 12 | Starts each turn with half of last turn's fill, up to 6. |
-| Flamebrand | 1 to 12 | Always on fire, unless another element lands on it. |
-| Leech blade | 1 to 12 | Heals 1 for every 5 damage it deals. |
+**Marks** are spaces you can stop on exactly. They come round again on every lap, but each one works once a fight: it is used up when it does something.
 
-| Armour | Track | Rule |
-| --- | --- | --- |
-| Shield | 1 to 12 | None. The Knight's starter. |
-| Cloak | 1 2 3 4 4 5 5 6, diamonds on 4, 8 | Stop on a diamond to dodge the whole attack. The Rogue's starter. |
-| Buckler | 2 4 6 8 9 10 11 12 13 14 15 16 | Double for the first four spaces. |
-| Plate | 0 0 0 6 8 10 12 14 16 18 20 22 | Nothing until space 4. |
-| Spiked shield | 1 to 12 | Block you don't need hits back, up to 6. |
-| Tower shield | 1 to 12 | Half your spare block stays for next turn. |
-| Padded coat | 1 to 12 | Your bust row is 1 longer. |
-| Lightning rod | 1 to 12 | Each turn, the first bomb worth 1 lands here instead. |
-| Glacier shield | 2 to 13 | Always frosted, unless another element lands on it. |
+- **Diamond.** The gear counts double: a weapon hits twice, armour blocks twice. A cloak's diamonds dodge the whole attack instead, and never wear out.
+- **Heart.** Heal 3.
+- **Drop.** Your biggest bomb is 1 smaller for the rest of the fight.
+
+| Weapon | Track | Marks | Rule |
+| --- | --- | --- | --- |
+| Sword | 1 to 12 | Diamond on 6 | None. The Knight's starter. |
+| Shiv | 1 to 12 | Diamonds on 4, 9 | None. The Rogue's starter. |
+| Dagger | 2 4 6 8 9 10 11 12 13 14 15 16 | Diamond on 8 | Double for the first four spaces. |
+| Warhammer | 0 0 0 0 7 8 10 12 14 16 18 20 | Diamonds on 5, 12 | Nothing until space 5. |
+| Rapier | 1 to 12 | Diamonds on 3, 6, 9, 12 | A diamond on every third space. |
+| Flail | 1 to 12 | Diamond on 7 | Every bomb you draw also fills it by 1. |
+| Chain whip | 1 to 12 | Diamond on 9 | Keeps half of last turn's fill, up to 6. |
+| Flamebrand | 1 to 12 | Diamond on 10 | Always on fire, unless another element lands on it. |
+| Leech blade | 1 to 12 | Heart on 8 | Heals 1 for every 8 damage it deals. |
+
+| Armour | Track | Marks | Rule |
+| --- | --- | --- | --- |
+| Shield | 1 to 12 | Heart on 7 | None. The Knight's starter. |
+| Cloak | 1 2 3 4 4 5 5 6 | Diamonds on 4, 8 | Its diamonds dodge. The Rogue's starter. |
+| Buckler | 2 4 6 8 9 10 11 12 13 14 15 16 | Diamond on 4 | Double for the first four spaces. |
+| Plate | 0 0 0 6 8 10 12 14 16 18 20 22 | Diamonds on 4, 10 | Nothing until space 4. |
+| Spiked shield | 1 to 12 | Diamond on 8 | Block you don't need hits back, up to 6. |
+| Tower shield | 1 to 12 | Diamond on 7 | Half your spare block stays for next turn. |
+| Padded coat | 1 to 12 | Drops on 5, 10 | Your bust row is 1 longer. |
+| Lightning rod | 1 to 12 | Diamond on 6, drop on 11 | Each turn, the first bomb worth 1 lands here instead. |
+| Glacier shield | 2 to 13 | Diamond on 9 | Always frosted, unless another element lands on it. |
+
+**The Wizard's diamonds** sit on spells: Firebolt, Frost ward, Fireball, Ice wall, Prismatic ray and Meteor. If one of them is the last spell you cast before you stop, it goes off a second time. Once a fight for each.
 
 **Elements.** Some chips carry fire, frost or lightning. The gear a chip lands in takes on its element for the rest of the turn, and the next elemental chip replaces it.
 
@@ -110,36 +119,35 @@ Three kinds of player stand in for a person:
 - **Judges** takes a risky chip when what a good chip would add outweighs what a bust would throw away. Its boldness is a number: 1 is even-handed, 2 leans in, 0.5 hangs back.
 - **Flat** keeps drawing while the chance of a bust is under 10%, whatever is at stake.
 
-All of them stop on a killing blow, and the judging player holds a diamond that is worth more than another chip. Win rates, 400 runs per cell:
+All of them stop on a killing blow. All of them weigh a mark the same way: standing on one (or on a closer, or a spell waiting to echo), they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead. None of them takes a risk to reach a mark, or saves one for a better turn, so a person should do better with marks than they do. Win rates, 400 runs per cell:
 
 | Player | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Never risks | 43% | 44% | 56% |
-| Judges, 0.5 | 60% | 55% | 77% |
-| Judges, 1 | 74% | 66% | 64% |
-| Judges, 2 | 73% | 71% | 41% |
-| Judges, 4 | 51% | 68% | 27% |
-| Flat 10% | 46% | 46% | 71% |
+| Never risks | 38% | 40% | 47% |
+| Judges, 0.5 | 51% | 52% | 72% |
+| Judges, 1 | 67% | 58% | 66% |
+| Judges, 2 | 66% | 66% | 61% |
+| Judges, 4 | 53% | 68% | 52% |
+| Flat 10% | 54% | 56% | 68% |
 
 What that says:
 
-- Never risking a bust loses more runs than it wins for the Knight and the Rogue. Judged risk is worth between 21 and 31 points of win rate, depending on the class.
+- Never risking a bust loses more runs than it wins for every class. Judged risk is worth between 25 and 29 points of win rate.
 - Each class has its own best nerve. The Wizard does best hanging back, because a bust costs health it cannot spare. The Knight does best even-handed. The Rogue does best leaning in, because bombs in the bust row are damage.
-- What is at stake matters more than the odds. For the Knight and the Rogue, the flat player does little better than never risking at all.
-- A Knight run is about 36 turns, a Rogue run about 34 and a Wizard run about 26.
+- A Knight run is about 40 turns, a Rogue run about 34 and a Wizard run about 30.
 
 Starting a run already holding one extra thing, and leaving the chests shut (300 runs each; the judging player at 2 for the Knight and Rogue and 0.5 for the Wizard):
 
-- **Knight** wins 43% with the starting kit, 61% to 82% with any found weapon and 71% to 88% with any found armour. Charms run from 53% (Heart locket, Prism) to 85% (Deep pockets).
-- **Rogue** wins 55% with the starting kit and 71% to 90% with any found weapon but the Rapier. The Rapier's 46% is this player holding its diamonds badly, not the weapon: for a Rogue, stopping early means more turns for each trip through the bag. A player that never holds a diamond wins 47% with the Rapier against 33% with the shiv (600 runs each). Found armour runs from 43% (Spiked shield) to 72% (Padded coat): the cloak's dodge is worth more than some of them, so swapping it is a real choice. Charms run from 59% to 75%.
-- **Wizard** wins 62% with the starting book. Most spells learned at the very start lift that to between 64% and 80%. Ice wall (57%) lowers it, because a bigger book takes longer to turn, which is why the offers show the sums. Charms run from 69% to 88%.
+- **Knight** wins 36% with the starting kit, 54% to 81% with a found weapon (Rapier and Flamebrand lowest, Warhammer highest) and 58% to 87% with found armour (Lightning rod and Padded coat highest). Charms run from 44% (Heart locket, Prism) to 81% (Deep pockets).
+- **Rogue** wins 47% with the starting kit and 53% to 80% with a found weapon (Leech blade highest). Found armour runs from 36% (Spiked shield) to 75% (Padded coat): the cloak's dodge never wears out and is worth more than some of them, so swapping it is a real choice. Charms run from 53% to 72%.
+- **Wizard** wins 54% with the starting book. Most spells learned at the very start lift that to between 59% and 75%. Ice wall (51%) lowers it, because a bigger book takes longer to turn, which is why the offers show the sums. Charms run from 64% to 88% (Lucky coin).
 
-Known soft spots, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
+Where a turn's draws go, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
 
-- Most draws carry no risk. A Knight draws 13 chips a turn in the first act and 20 in the last, and fewer than 2 of them are drawn while anything left in the bag could bust. Half of the Knight's turns in the first act, and two in three in the last, have no risky chip at all. For the Rogue it is three turns in four.
+- Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 19 in the last, and about 1 of them is drawn while anything left in the bag could bust. What marks changed is how many turns hold nothing to weigh, meaning no risky chip and no landing on a mark: 22% of the Knight's turns in the first act and 10% in the last, where it used to be half to two thirds. For the Rogue it is 16% falling to 6%.
+- These players stop on a mark in a third to a half of their turns.
 - About one turn in four is the killing blow, and it ends the moment the enemy is dead. Nothing pays for going further.
-- The enemy is not attacking on about four turns in ten, and the Knight draws five to eight blue chips on each of those turns. They do nothing unless the armour has a use for spare block: the Tower shield keeps half of it, the Spiked shield turns up to 6 into damage, and fire on armour burns.
-- Lightning adds 1 for every chip in the gear, which is a lot in the last act, when a turn draws about twenty chips.
+- The enemy is not attacking on about four turns in ten, and the Knight draws four to eight blue chips on each of those turns. They do nothing unless the armour has a use for spare block: the Tower shield keeps half of it, the Spiked shield turns up to 6 into damage, and fire on armour burns.
 
 ## Testing the page
 

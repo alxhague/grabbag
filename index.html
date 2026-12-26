@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grab Bag</title>
-<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler and a gambler in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
+<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler and a gambler in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,6 +15,7 @@
   --field:#FFCB3D; --card:#FFDD7C; --slot:#F0AE18; --ink:#1C1B22; --paper:#FFF7E0;
   --atk:#E5383B; --def:#2456D6; --bomb:#1C1B22;
   --fire:#EE6100; --frost:#0B9CC7; --bolt:#7B3FE4;   /* the three elements: on chips as a badge, on gear as an outline */
+  --heal:#178A3F;
   --display:"DynaPuff","Fredoka","Trebuchet MS",system-ui,sans-serif;
   --body:"Fredoka","Trebuchet MS",system-ui,sans-serif;
   color-scheme:light;
@@ -110,9 +111,18 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .slot.cur{font:700 1rem/1 var(--display);box-shadow:0 0 0 .14rem var(--card),0 0 0 .3rem var(--c)}
 .slot.boom{background:transparent;color:var(--atk);font-size:1.3rem;box-shadow:inset 0 0 0 .14rem var(--atk)}
 .slot.boom.on{color:#fff}
-/* a diamond: stop exactly here and the gear counts double (or, on a cloak, dodges) */
+/* marks: stop exactly here for a treat, once a fight. A diamond doubles the gear (or, on a cloak, dodges), a heart heals, a drop shrinks a bomb. */
 .slot.star,.slot.star.on{background:transparent;color:var(--ink);font-weight:700}
 .slot.star::before{content:"";position:absolute;inset:13%;transform:rotate(45deg);border-radius:.16rem;background:var(--paper);box-shadow:0 0 0 .1rem var(--ink)}
+.slot.heart,.slot.heart.on,.slot.drop,.slot.drop.on{background:transparent;color:#fff;font-weight:700}
+.slot .plate{position:absolute;inset:-10%;width:120%;height:120%;stroke:var(--card);stroke-width:1.6;paint-order:stroke}
+.slot.heart .plate{fill:var(--heal)} .slot.drop .plate{fill:var(--ink)}
+.slot.heart span{top:-.04rem} .slot.drop span{top:.1rem}
+.slot.used::before{background:transparent;box-shadow:0 0 0 .08rem color-mix(in srgb,var(--ink) 35%,transparent)}   /* used up for this fight */
+.slot.used .plate{fill:color-mix(in srgb,var(--ink) 22%,transparent)}
+.slot.star.used:not(.on){color:color-mix(in srgb,var(--ink) 50%,transparent)}
+.mk.m-star,.mk.m-heart,.mk.m-drop{margin:0 .08rem;vertical-align:-.1em} .mk.m-heart{color:var(--heal)}
+.tg.heal{background:var(--heal)}
 .pill{grid-row:1;border-radius:99rem;background:var(--c);position:relative;min-width:0}
 .pill.in{animation:land .26s .12s cubic-bezier(.2,1.7,.4,1) backwards}
 .pill.maybe{background:repeating-linear-gradient(-55deg,var(--c) 0 .26rem,color-mix(in srgb,var(--c) 55%,#fff) 0 .5rem)}
@@ -158,6 +168,10 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .pip{width:1.26rem;height:1.26rem;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-style:normal;color:var(--e);background:color-mix(in srgb,var(--e) 16%,#fff);box-shadow:inset 0 0 0 .12rem var(--e)}
 .pip.fire{--e:var(--fire)} .pip.frost{--e:var(--frost)} .pip.bolt{--e:var(--bolt)}
 .pip.on{background:var(--e);color:#fff}
+.pip.echo{--e:var(--ink);background:var(--paper);border-radius:.2rem;transform:rotate(45deg) scale(.8);margin-left:.12rem}   /* this spell carries a diamond */
+.pip.echo .ico{display:none}
+.pip.echo.used{opacity:.3}
+.spell.echo{box-shadow:inset 0 0 0 .14rem var(--ink);background:var(--paper)}                                        /* stop now and it goes off again */
 .stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5}
 .stamp b{font:700 4.4rem/1 var(--display);color:var(--atk);background:var(--paper);padding:.3rem 1.3rem .5rem;border-radius:1.4rem;transform:rotate(-7deg);
   box-shadow:0 .4rem 0 var(--ink);animation:stamp .4s cubic-bezier(.2,1.8,.4,1) both}
@@ -177,7 +191,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .charm.spent{opacity:.35}
 .say{margin:.4rem 0 0;min-height:2.2em;font-size:.95rem;font-weight:500;line-height:1.1;display:flex;align-items:center}
 .say b{font-weight:700}
-.say .a{color:var(--atk)} .say .d{color:var(--def)}
+.say .a{color:var(--atk)} .say .d{color:var(--def)} .say .g{color:var(--heal)}
 #ctl .wrap{display:flex;gap:.7rem;padding-top:.45rem;padding-bottom:calc(.9rem + env(safe-area-inset-bottom))}
 .btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;height:4.5rem;border-radius:1.4rem;font:700 1.9rem/1 var(--display);letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:.6rem;
   transition:transform .06s,box-shadow .06s}
@@ -192,7 +206,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .fly{position:fixed;left:0;top:0;z-index:20;font-size:1.5rem;pointer-events:none;will-change:transform}
 .pop-n{position:fixed;z-index:21;font:700 2rem/1 var(--display);pointer-events:none;color:var(--atk);text-shadow:0 .12rem 0 var(--paper),0 -.1rem 0 var(--paper),.1rem 0 0 var(--paper),-.1rem 0 0 var(--paper);
   animation:rise .9s ease-out both;transform:translate(-50%,-50%)}
-.pop-n.d{color:var(--def)} .pop-n.k{color:var(--ink)} .pop-n.g{color:#178A3F}
+.pop-n.d{color:var(--def)} .pop-n.k{color:var(--ink)} .pop-n.g{color:var(--heal)}
 @keyframes rise{from{opacity:0;margin-top:.6rem}15%{opacity:1}to{opacity:0;margin-top:-2.6rem}}
 #toast{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:22;background:var(--ink);color:var(--paper);padding:.5rem 1rem;border-radius:1rem;
   font-weight:600;font-size:.95rem;line-height:1.2;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;width:max-content;max-width:min(92vw,24rem)}
@@ -306,27 +320,35 @@ const Engine = (() => {
     bolt:  { name: 'Lightning', atk: '+1 damage for every chip in it.',    def: '+1 block for every chip in it.' },
   };
 
+  /* Marks are spaces you can stop on exactly, for a treat. They come round again on every lap,
+     but each one works once a fight: it is used up when it does something. */
+  const MARKS = {
+    star:  { name: 'Diamond', atk: 'hit twice', def: 'block twice', dodge: 'dodge the whole attack' },
+    heart: { name: 'Heart', heal: 3, text: 'heal 3' },
+    drop:  { name: 'Drop', text: 'make your biggest bomb 1 smaller for the rest of the fight' },
+  };
+
   /* Gear is a track plus one rule. track[i] is what it is worth with i+1 spaces filled; a full track starts another lap (see worth).
-     stars are spaces you can stop on exactly: they double the gear (or, for a 'dodge' star, dodge the attack). */
+     marks says which spaces carry which mark (counting from 0). A cloak's diamonds dodge instead of doubling, and never wear out. */
   const GEAR = {
-    sword:   { slot: 'atk', name: 'Sword',          track: span(1, 12), text: 'One damage a space. No tricks.' },
-    shiv:    { slot: 'atk', name: 'Shiv',           track: span(1, 12), text: 'One damage a space. No tricks.' },
-    dagger:  { slot: 'atk', name: 'Dagger',         track: [2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16], text: 'Double for the first four spaces.' },
-    hammer:  { slot: 'atk', name: 'Warhammer',      track: [0, 0, 0, 0, 7, 8, 10, 12, 14, 16, 18, 20], text: 'Nothing until space 5. Then it lands.' },
-    rapier:  { slot: 'atk', name: 'Rapier',         track: span(1, 12), stars: [3, 7, 11], text: 'Stop exactly on a diamond to hit twice.' },
-    flail:   { slot: 'atk', name: 'Flail',          track: span(1, 12), bombFill: 1, text: 'Every bomb you draw also fills this by 1.' },
-    whip:    { slot: 'atk', name: 'Chain whip',     track: span(1, 12), carry: 0.5, carryMax: 6, text: 'Starts each turn with half of last turn\'s fill, up to 6.' },
-    brand:   { slot: 'atk', name: 'Flamebrand',     track: span(1, 12), innate: 'fire', text: 'Always on fire, unless another element lands on it.' },
-    leech:   { slot: 'atk', name: 'Leech blade',    track: span(1, 12), leech: 5, text: 'Heals you 1 for every 5 damage it deals.' },
-    shield:  { slot: 'def', name: 'Shield',         track: span(1, 12), text: 'One block a space. No tricks.' },
-    cloak:   { slot: 'def', name: 'Cloak',          track: [1, 2, 3, 4, 4, 5, 5, 6], stars: [3, 7], star: 'dodge', text: 'Thin, but stop exactly on a diamond and you dodge the whole attack.' },
-    buckler: { slot: 'def', name: 'Buckler',        track: [2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16], text: 'Double for the first four spaces.' },
-    plate:   { slot: 'def', name: 'Plate',          track: [0, 0, 0, 6, 8, 10, 12, 14, 16, 18, 20, 22], text: 'Nothing until space 4. Then a wall.' },
-    spiked:  { slot: 'def', name: 'Spiked shield',  track: span(1, 12), spikes: 6, text: 'Block you don\'t need hits back, up to 6.' },
-    tower:   { slot: 'def', name: 'Tower shield',   track: span(1, 12), keep: 0.5, text: 'Half your spare block stays for next turn.' },
-    padded:  { slot: 'def', name: 'Padded coat',    track: span(1, 12), limit: 1, text: 'Your bust row is 1 longer.' },
-    rod:     { slot: 'def', name: 'Lightning rod',  track: span(1, 12), catchBomb: 1, text: 'Each turn, the first bomb worth 1 lands here instead.' },
-    glacier: { slot: 'def', name: 'Glacier shield', track: span(2, 13), innate: 'frost', text: 'Always frosted, unless another element lands on it.' },
+    sword:   { slot: 'atk', name: 'Sword',          track: span(1, 12), marks: { star: [5] }, text: 'One damage a space.' },
+    shiv:    { slot: 'atk', name: 'Shiv',           track: span(1, 12), marks: { star: [3, 8] }, text: 'One damage a space.' },
+    dagger:  { slot: 'atk', name: 'Dagger',         track: [2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16], marks: { star: [7] }, text: 'Double for the first four spaces.' },
+    hammer:  { slot: 'atk', name: 'Warhammer',      track: [0, 0, 0, 0, 7, 8, 10, 12, 14, 16, 18, 20], marks: { star: [4, 11] }, text: 'Nothing until space 5.' },
+    rapier:  { slot: 'atk', name: 'Rapier',         track: span(1, 12), marks: { star: [2, 5, 8, 11] }, text: 'A diamond on every third space.' },
+    flail:   { slot: 'atk', name: 'Flail',          track: span(1, 12), marks: { star: [6] }, bombFill: 1, text: 'Every bomb you draw also fills this by 1.' },
+    whip:    { slot: 'atk', name: 'Chain whip',     track: span(1, 12), marks: { star: [8] }, carry: 0.5, carryMax: 6, text: 'Keeps half of last turn\'s fill, up to 6.' },
+    brand:   { slot: 'atk', name: 'Flamebrand',     track: span(1, 12), marks: { star: [9] }, innate: 'fire', text: 'Always on fire unless another element lands.' },
+    leech:   { slot: 'atk', name: 'Leech blade',    track: span(1, 12), marks: { heart: [7] }, leech: 8, text: 'Heals you 1 for every 8 damage it deals.' },
+    shield:  { slot: 'def', name: 'Shield',         track: span(1, 12), marks: { heart: [6] }, text: 'One block a space.' },
+    cloak:   { slot: 'def', name: 'Cloak',          track: [1, 2, 3, 4, 4, 5, 5, 6], marks: { star: [3, 7] }, star: 'dodge', lasting: true, text: 'Thin.' },
+    buckler: { slot: 'def', name: 'Buckler',        track: [2, 4, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16], marks: { star: [3] }, text: 'Double for the first four spaces.' },
+    plate:   { slot: 'def', name: 'Plate',          track: [0, 0, 0, 6, 8, 10, 12, 14, 16, 18, 20, 22], marks: { star: [3, 9] }, text: 'Nothing until space 4.' },
+    spiked:  { slot: 'def', name: 'Spiked shield',  track: span(1, 12), marks: { star: [7] }, spikes: 6, text: 'Block you don\'t need hits back, up to 6.' },
+    tower:   { slot: 'def', name: 'Tower shield',   track: span(1, 12), marks: { star: [6] }, keep: 0.5, text: 'Half your spare block stays for next turn.' },
+    padded:  { slot: 'def', name: 'Padded coat',    track: span(1, 12), marks: { drop: [4, 9] }, limit: 1, text: 'Your bust row is 1 longer.' },
+    rod:     { slot: 'def', name: 'Lightning rod',  track: span(1, 12), marks: { star: [5], drop: [10] }, catchBomb: 1, text: 'Each turn, the first bomb worth 1 lands here.' },
+    glacier: { slot: 'def', name: 'Glacier shield', track: span(2, 13), marks: { star: [8] }, innate: 'frost', text: 'Always frosted unless another element lands.' },
   };
   const STARTERS = ['sword', 'shiv', 'shield', 'cloak'];
 
@@ -347,20 +369,21 @@ const Engine = (() => {
 
   /* The Wizard's gear. Mana of the right element fills a spell's slots, and it casts the moment it is full.
      A cast spell waits until every other spell has been cast too; then the whole book turns over.
-     Mana with nowhere to go waits as spare until then. */
+     Mana with nowhere to go waits as spare until then.
+     A spell with `echo` carries a diamond: if it is the last spell you cast before you stop, it goes off a second time. */
   const SPELLS = {
-    firebolt:  { name: 'Firebolt',        need: ['fire', 'fire'], dmg: 4 },
-    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 6 },
+    firebolt:  { name: 'Firebolt',        need: ['fire', 'fire'], dmg: 4, echo: true },
+    ward:      { name: 'Frost ward',      need: ['frost', 'frost'], blk: 6, echo: true },
     spark:     { name: 'Spark',           need: ['bolt'], dmg: 2 },
-    fireball:  { name: 'Fireball',        need: rep(4, 'fire'), dmg: 14 },
-    icewall:   { name: 'Ice wall',        need: rep(3, 'frost'), blk: 12 },
+    fireball:  { name: 'Fireball',        need: rep(4, 'fire'), dmg: 14, echo: true },
+    icewall:   { name: 'Ice wall',        need: rep(3, 'frost'), blk: 12, echo: true },
     chain:     { name: 'Chain lightning', need: ['bolt', 'bolt'], perCast: 2 },
     steam:     { name: 'Steam burst',     need: ['fire', 'frost'], dmg: 3, blk: 3 },
     frostbite: { name: 'Frostbite',       need: ['frost', 'bolt'], dmg: 2, chill: 4 },
     dispel:    { name: 'Dispel',          need: ['bolt'], douse: true },
     siphon:    { name: 'Siphon',          need: ['fire', 'bolt'], dmg: 3, heal: 1 },
-    prismray:  { name: 'Prismatic ray',   need: ['fire', 'frost', 'bolt'], dmg: 7, blk: 4 },
-    meteor:    { name: 'Meteor',          need: rep(5, 'fire'), dmg: 22 },
+    prismray:  { name: 'Prismatic ray',   need: ['fire', 'frost', 'bolt'], dmg: 7, blk: 4, echo: true },
+    meteor:    { name: 'Meteor',          need: rep(5, 'fire'), dmg: 22, echo: true },
     foresight: { name: 'Foresight',       need: ['bolt'], blk: 3, scout: true },
   };
 
@@ -378,7 +401,7 @@ const Engine = (() => {
       blurb: 'Two long tracks and a big bag that refills every turn. Take two chips after every fight. A bust wastes the whole turn.',
     },
     rogue: {
-      name: 'Rogue', hp: 30, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 2, gear: { atk: 'shiv', def: 'cloak' },
+      name: 'Rogue', hp: 34, limit: 6, refill: false, bust: 'stun', take: 2, offer: 3, fence: true, edge: 2, gear: { atk: 'shiv', def: 'cloak' },
       bag: [1, 1, 1, 2, 2, 3].map(v => ['bomb', v]).concat(rep(5, ['atk', 1]), [['atk', 2], ['atk', 2, 'closer']], rep(4, ['def', 1]), [['def', 2], ['def', 1, 'scout']]),
       blurb: 'A small bag that does not refill: what you draw stays out until it runs dry. Take two chips and sell one after every fight. Every bomb in your bust row adds 2 to your damage.',
     },
@@ -392,17 +415,17 @@ const Engine = (() => {
   /* Enemies act in a fixed loop. Every completed loop adds `ramp` to their numbers.
      Each act is a clear step up from the one before, and the Ogre is the hardest fight of the run. */
   const ENEMIES = {
-    slime:    { name: 'Slime',    hp: 12,  ramp: 1, pattern: [A(5), A(5), B(3)] },
-    bat:      { name: 'Bat',      hp: 16,  ramp: 1, pattern: [A(4), A(8), A(4)] },
-    shroom:   { name: 'Sporecap', hp: 20,  ramp: 1, pattern: [H([1]), A(7), A(8)] },
-    golem:    { name: 'Golem',    hp: 34,  ramp: 2, pattern: [W(), A(15), B(6)] },
-    crab:     { name: 'Crab',     hp: 41,  ramp: 1, pattern: [A(9), B(8), A(13)] },
-    wraith:   { name: 'Wraith',   hp: 46,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)] },
-    imp:      { name: 'Imp',      hp: 36,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)] },
-    hag:      { name: 'Hag',      hp: 62,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)] },
-    drake:    { name: 'Drake',    hp: 78,  ramp: 2, pattern: [W(), A(27), A(14)] },
-    sentinel: { name: 'Sentinel', hp: 72,  ramp: 1, pattern: [B(14), A(18), A(18)] },
-    ogre:     { name: 'Ogre',     hp: 160, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)] },
+    slime:    { name: 'Slime',    hp: 15,  ramp: 1, pattern: [A(5), A(5), B(3)] },
+    bat:      { name: 'Bat',      hp: 20,  ramp: 1, pattern: [A(4), A(8), A(4)] },
+    shroom:   { name: 'Sporecap', hp: 25,  ramp: 1, pattern: [H([1]), A(7), A(8)] },
+    golem:    { name: 'Golem',    hp: 42,  ramp: 2, pattern: [W(), A(15), B(6)] },
+    crab:     { name: 'Crab',     hp: 51,  ramp: 1, pattern: [A(9), B(8), A(13)] },
+    wraith:   { name: 'Wraith',   hp: 58,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)] },
+    imp:      { name: 'Imp',      hp: 45,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)] },
+    hag:      { name: 'Hag',      hp: 78,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)] },
+    drake:    { name: 'Drake',    hp: 98,  ramp: 2, pattern: [W(), A(27), A(14)] },
+    sentinel: { name: 'Sentinel', hp: 90,  ramp: 1, pattern: [B(14), A(18), A(18)] },
+    ogre:     { name: 'Ogre',     hp: 200, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)] },
   };
   const ACTS = [
     { name: 'The meadow', pool: ['slime', 'bat', 'shroom'], end: 'golem' },
@@ -420,7 +443,7 @@ const Engine = (() => {
     [[4, null, 5], [3, null, 2], [3, 'scout', 1], [3, 'douse', 2], [3, 'closer', 3], [3, 'el', 4], [4, 'el', 1]],
   ];
   const MANA = [[[1, 3], [2, 4]], [[2, 5], [3, 2]], [[2, 5], [3, 2]]];
-  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, locket: 10 };
+  const CFG = { miniHeal: 6, campHeal: 12, stake: 5, book: 5, spellOdds: 0.5, wildOdds: 0.12, locket: 10, star: 2, echo: 1 };   // star: what a diamond multiplies gear by; echo: how much of a spell goes off again
 
   /* ── helpers ── */
   const cls = S => CLASSES[S.cls];
@@ -435,8 +458,13 @@ const Engine = (() => {
     return list[list.length - 1];
   }
   const mk = (S, k, v, extra) => { const c = { id: S.nextId++, k, v }; if (extra) { if (ELEMENTS[extra] || extra === 'any') c.e = extra; else c.p = extra; } return c; };
-  const gearInst = key => ({ key, track: GEAR[key].track.slice(), stars: (GEAR[key].stars || []).slice() });
+  const marksOf = key => { const out = [], m = GEAR[key].marks || {}; for (const t in m) for (const at of m[t]) out.push({ at, t }); return out.sort((a, b) => a.at - b.at); };
+  const gearInst = key => ({ key, track: GEAR[key].track.slice(), marks: marksOf(key) });
+  /* The mark you would be standing on with `fill` spaces filled, on whichever lap that is. liveMark leaves out the ones used up this fight. */
+  const markAt = (inst, fill) => (fill > 0 ? inst.marks.find(m => m.at === (fill - 1) % inst.track.length) || null : null);
+  const liveMark = (S, k, fill) => { const m = markAt(S.gear[k], fill); return m && !S.spent[k].includes(m.at) ? m : null; };
   const spellInst = key => ({ key, need: SPELLS[key].need.slice(), pow: 1 });
+  const echoes = sp => !!(sp.echo || SPELLS[sp.key].echo);
   const freshBook = S => S.spells.map(sp => ({ got: sp.need.map(() => false), done: false }));
   const emptyLanes = () => ({ atk: [], def: [], bomb: [], mana: [] });
   const SPARE = ['fire', 'frost', 'bolt', 'any'], noSpare = () => ({ fire: 0, frost: 0, bolt: 0, any: 0 });
@@ -486,6 +514,7 @@ const Engine = (() => {
     S.en = { key, hp: e.hp, maxHp: e.hp, block: 0, step: 0, chill: 0 };
     S.bag = S.chips.map(copy); S.discard = [];
     S.turn = 0; S.peek = null; S.keepBlk = 0; S.carry = 0; S.used = {}; S.offer = null;
+    S.spent = { atk: [], def: [], spells: [] };   // marks and echoes used up this fight
     S.screen = 'fight';
     startTurn(S, rng);
   }
@@ -515,7 +544,7 @@ const Engine = (() => {
   function startTurn(S, rng) {
     S.turn++; S.tally.turns++;
     S.lanes = emptyLanes(); S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.dodge = false; S.done = false;
-    S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.en.chill = 0;
+    S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.echo = []; S.en.chill = 0;
     const it = intent(S);
     S.en.block = it.t === 'brace' ? it.n : 0;
     S.limit = baseLimit(S);
@@ -569,6 +598,7 @@ const Engine = (() => {
     if (c.k === 'bomb') drawBomb(S, c, ev, rng);
     else if (c.k === 'mana') drawMana(S, c, ev, rng);
     else drawGear(S, c, ev, rng);
+    if (ev.casts.length) S.echo = [...new Set(ev.casts.map(x => x.i))];   // the last spells cast: the ones that can echo
     S.last = c.id;
     ev.killed = S.en.hp <= 0;
     return ev;
@@ -651,9 +681,11 @@ const Engine = (() => {
   function gearOut(S, k, fill) {
     const inst = S.gear[k], g = GEAR[inst.key], notes = [];
     let v = worth(inst, fill);
-    const star = fill > 0 && inst.stars.includes(fill - 1);
+    const m = liveMark(S, k, fill), star = !!m && m.t === 'star';
     if (star) notes.push({ t: g.star === 'dodge' ? 'dodge' : 'star' });
-    if (star && g.star !== 'dodge') v *= 2;
+    if (star && g.star !== 'dodge') v = Math.ceil(v * CFG.star);
+    if (m && m.t === 'heart') notes.push({ t: 'heart', n: MARKS.heart.heal });
+    if (m && m.t === 'drop') notes.push({ t: 'drop' });
     if (fill > 0) {
       const edge = k === 'atk' ? cls(S).edge || 0 : 0;   // the Rogue's knack: bombs in the bust row sharpen the weapon
       if (edge && S.lanes.bomb.length) { const n = edge * S.lanes.bomb.length; v += n; notes.push({ t: 'edge', n }); }
@@ -662,12 +694,32 @@ const Engine = (() => {
       const home = k === 'atk' ? 'fire' : 'frost';
       if (S.el[k].includes(home)) { const was = v; v = Math.ceil(v * 1.5); notes.push({ t: home, n: v - was }); }
     }
-    return { v, notes, dodge: star && g.star === 'dodge' };
+    return { v, notes, dodge: star && g.star === 'dodge', mark: m ? m.t : null, at: m ? m.at : -1 };
+  }
+
+  /* The Wizard's diamond: the last spell cast goes off again when you stop, if it carries one. */
+  function echoOut(S) {
+    const out = { list: [], dmg: 0, blk: 0, chill: 0, heal: 0 };
+    if (!S.spells || S.busted) return out;
+    for (const i of S.echo || []) {
+      const sp = S.spells[i]; if (!sp || !echoes(sp) || S.spent.spells.includes(i)) continue;
+      const o = spellOut(sp, S.casts), part = n => Math.ceil(n * CFG.echo);
+      out.list.push(i); out.dmg += part(o.dmg); out.blk += part(o.blk); out.chill += part(o.chill); out.heal += part(o.heal);
+    }
+    return out;
+  }
+  /* The biggest bomb in this fight's bag gets 1 smaller, until the fight ends. */
+  function shrink(S) {
+    let big = null;
+    for (const c of S.bag.concat(S.discard, S.lanes.bomb)) if (c.k === 'bomb' && c.v > 1 && (!big || c.v > big.v)) big = c;
+    if (!big) return null;
+    big.v--;
+    return { from: big.v + 1, to: big.v };
   }
 
   /* What your gear is worth if you stopped right now (a Closer drawn last counts twice). */
   function payoff(S) {
-    if (S.spells) return { fill: S.fill, dmg: 0, blk: S.blk, dodge: false, own: { atk: 0, def: 0 }, notes: { atk: [], def: [] }, closer: null, prism: false };
+    if (S.spells) { const e = echoOut(S); return { fill: S.fill, dmg: e.dmg, blk: S.blk + e.blk, dodge: false, own: { atk: 0, def: 0 }, notes: { atk: [], def: [] }, closer: null, prism: false, mark: { atk: null, def: null }, heal: e.heal, drop: false, echo: e }; }
     const f = { atk: S.fill.atk, def: S.fill.def }, last = lastChip(S); let closer = null;
     if (last && last.p === 'closer' && last.k !== 'bomb') { const to = f[last.k] + last.v; closer = { k: last.k, from: f[last.k], to }; f[last.k] = to; }
     const a = gearOut(S, 'atk', f.atk), d = gearOut(S, 'def', f.def);
@@ -677,24 +729,35 @@ const Engine = (() => {
     if (S.keepBlk) d.notes.push({ t: 'kept', n: S.keepBlk });
     const prism = has(S, 'prism') && S.seen.length >= 3;
     if (prism) { dmg += 8; blk += 8; }
-    return { fill: f, dmg, blk, dodge: d.dodge, own: { atk: a.v, def: d.v }, notes: { atk: a.notes, def: d.notes }, closer, prism };
+    const heal = (a.mark === 'heart' ? MARKS.heart.heal : 0) + (d.mark === 'heart' ? MARKS.heart.heal : 0);
+    return { fill: f, dmg, blk, dodge: d.dodge, own: { atk: a.v, def: d.v }, notes: { atk: a.notes, def: d.notes }, closer, prism,
+      mark: { atk: a.mark, def: d.mark }, at: { atk: a.at, def: d.at }, heal, drop: a.mark === 'drop' || d.mark === 'drop', echo: null };
   }
 
   /* Stopping now: what lands and what gets through. */
   function forecast(S) {
     const p = payoff(S), it = intent(S);
-    const incoming = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0)) : 0;
+    const incoming = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0) - (p.echo ? p.echo.chill : 0)) : 0;
     let dmg = p.dmg, spikes = 0;
     if (S.gear && gdef(S, 'def').spikes) { spikes = Math.min(gdef(S, 'def').spikes, Math.max(0, p.blk - incoming)); dmg += spikes; }
     const dealt = Math.max(0, Math.min(S.en.hp, dmg - S.en.block)), kills = dealt >= S.en.hp && S.en.hp > 0;
-    return { dmg, blk: p.blk, spikes, dealt, kills, incoming, dodge: p.dodge, taken: kills || p.dodge ? 0 : Math.max(0, incoming - p.blk) };
+    return { dmg, blk: p.blk, spikes, dealt, kills, incoming, dodge: p.dodge, taken: kills || p.dodge ? 0 : Math.max(0, incoming - p.blk),
+      heal: Math.min(S.maxHp - S.hp, p.heal), drop: p.drop, mark: p.mark, echo: p.echo };
   }
 
   /* Your turn ends. Gear goes off (spells already have). A bust stuns you, or burns a Wizard. */
   function resolve(S) {
-    const r = { dmg: 0, blk: 0, absorbed: 0, dealt: 0, heal: 0, backlash: 0, spikes: 0, dodge: false, closer: null, dead: false, lost: false };
+    const r = { dmg: 0, blk: 0, absorbed: 0, dealt: 0, heal: 0, mend: 0, shrunk: null, echo: [], backlash: 0, spikes: 0, dodge: false, closer: null, dead: false, lost: false };
     if (S.spells) {
       if (S.busted) { r.backlash = cls(S).backlash; S.hp -= r.backlash; if (S.hp <= 0) { S.hp = 0; r.lost = true; S.screen = 'lost'; } }
+      else {
+        const e = echoOut(S);
+        if (e.list.length) {
+          r.echo = e.list; S.spent.spells.push(...e.list); S.blk += e.blk; S.en.chill += e.chill;
+          if (e.heal) { r.heal = Math.min(S.maxHp - S.hp, e.heal); S.hp += r.heal; }
+          if (e.dmg) { const hit = strike(S, e.dmg); r.dmg = e.dmg; r.absorbed = hit.absorbed; r.dealt = hit.dealt; }
+        }
+      }
       r.blk = S.blk;
     } else if (S.busted) { S.blk = 0; S.dodge = false; S.keepBlk = 0; }
     else {
@@ -705,9 +768,17 @@ const Engine = (() => {
       const g = gdef(S, 'atk');
       if (g.leech && r.dealt) { r.heal = Math.min(S.maxHp - S.hp, Math.floor(r.dealt / g.leech)); S.hp += r.heal; }
       if (g.carry) S.carry = Math.min(g.carryMax, Math.floor(S.fill.atk * g.carry));
+      if (p.heal) { r.mend = Math.min(S.maxHp - S.hp, p.heal); S.hp += r.mend; }   // a heart you stopped on
+      if (p.drop) r.shrunk = shrink(S);                                            // a drop you stopped on
+      // a mark is used up when it does something (a dodge, when it dodges: see enemyAct)
+      for (const k of ['atk', 'def']) {
+        const t = p.mark[k], did = t === 'star' ? !(k === 'def' && p.dodge) && p.own[k] > 0 : t === 'heart' ? r.mend > 0 : t === 'drop' ? !!r.shrunk : false;
+        if (did) S.spent[k].push(p.at[k]);
+      }
+      S.dodgeAt = p.dodge ? p.at.def : -1;
       S.blk = r.blk; S.dodge = r.dodge; S.keepBlk = 0;
     }
-    S.last = null; S.done = true;
+    S.last = null; S.done = true; S.echo = [];
     r.dead = S.en.hp <= 0;
     return r;
   }
@@ -717,7 +788,7 @@ const Engine = (() => {
     let spare = S.blk;
     if (it.t === 'atk') {
       r.n = Math.max(0, it.n - (S.en.chill || 0));
-      if (S.dodge) { r.dodged = true; r.blocked = r.n; }
+      if (S.dodge) { r.dodged = true; r.blocked = r.n; if (r.n > 0 && S.dodgeAt >= 0 && !gdef(S, 'def').lasting) S.spent.def.push(S.dodgeAt); }
       else { r.blocked = Math.min(S.blk, r.n); r.taken = r.n - r.blocked; S.hp -= r.taken; spare = S.blk - r.blocked; }
       if (!r.taken && r.n > 0 && has(S, 'riposte')) r.riposte = strike(S, 5).dealt;
     }
@@ -741,8 +812,8 @@ const Engine = (() => {
     const node = S.path[S.at];
     S.lanes = emptyLanes(); S.bag = []; S.discard = []; S.peek = null;
     S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.keepBlk = 0; S.done = false;
-    S.el = { atk: [], def: [] }; S.limit = baseLimit(S); S.turnLimit = S.limit;
-    if (S.spells) { S.book = freshBook(S); S.count = S.spells.map(() => 0); S.spare = noSpare(); }
+    S.el = { atk: [], def: [] }; S.limit = baseLimit(S); S.turnLimit = S.limit; S.spent = { atk: [], def: [], spells: [] };
+    if (S.spells) { S.book = freshBook(S); S.count = S.spells.map(() => 0); S.spare = noSpare(); S.echo = []; }
     if (node.t === 'boss') { S.screen = 'won'; S.offer = null; return; }
     if (node.t === 'mini') { S.hp = Math.min(S.maxHp, S.hp + CFG.miniHeal); S.queue = ['chest', 'chips']; } else S.queue = ['chips'];
     nextStop(S, rng);
@@ -851,25 +922,27 @@ const Engine = (() => {
 
   function smithOffer(S, rng) {
     const ops = [];
-    if (S.spells) S.spells.forEach((sp, i) => { if (sp.pow < 2) ops.push({ op: 'empower', i }); if (sp.need.length > 2) ops.push({ op: 'quicken', i }); });
+    if (S.spells) S.spells.forEach((sp, i) => { if (sp.pow < 2) ops.push({ op: 'empower', i }); if (sp.need.length > 2) ops.push({ op: 'quicken', i }); if (!echoes(sp)) ops.push({ op: 'etch', i }); });
     else for (const slot of ['atk', 'def']) {
       const inst = S.gear[slot], n = inst.track.length;
       ops.push({ op: 'hone', slot });
-      const free = span(2, n - 1).filter(i => !inst.stars.includes(i) && inst.track[i] > 0);
+      const free = span(2, n - 1).filter(i => !inst.marks.some(m => m.at === i) && inst.track[i] > 0);
       if (free.length) ops.push({ op: 'star', slot, at: pick(free, rng) });
     }
     return ops.length ? { type: 'smith', opts: shuffle(ops, rng).slice(0, 2) } : campOffer(S);
   }
   /* The gear or spell as it would be after one of the smith's jobs. */
   function smithed(S, o) {
-    if (o.op === 'empower' || o.op === 'quicken') {
-      const sp = S.spells[o.i];
-      return o.op === 'empower' ? { key: sp.key, need: sp.need.slice(), pow: sp.pow + 0.5 } : { key: sp.key, need: sp.need.slice(0, -1), pow: sp.pow };
+    if (o.op === 'empower' || o.op === 'quicken' || o.op === 'etch') {
+      const sp = S.spells[o.i], out = { key: sp.key, need: sp.need.slice(), pow: sp.pow };
+      if (sp.echo || o.op === 'etch') out.echo = true;
+      if (o.op === 'empower') out.pow += 0.5; else if (o.op === 'quicken') out.need.pop();
+      return out;
     }
-    const inst = S.gear[o.slot], t = inst.track.slice(), stars = inst.stars.slice(), n = t.length;
+    const inst = S.gear[o.slot], t = inst.track.slice(), marks = inst.marks.map(m => ({ at: m.at, t: m.t })), n = t.length;
     if (o.op === 'hone') for (let j = 0; j < n; j++) { if (t[j] > 0) t[j]++; }
-    else stars.push(o.at);
-    return { key: inst.key, track: t, stars };
+    else { marks.push({ at: o.at, t: 'star' }); marks.sort((a, b) => a.at - b.at); }
+    return { key: inst.key, track: t, marks };
   }
   function smith(S, i, rng) {
     const o = i == null ? null : S.offer.opts[i];
@@ -899,9 +972,10 @@ const Engine = (() => {
     S.screen = S.offer.type;
   }
 
-  return { ELEMENTS, GEAR, CHARMS, SPELLS, POWERS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
+  return { ELEMENTS, MARKS, GEAR, CHARMS, SPELLS, POWERS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
     newRun, startFight, startTurn, intent, canDraw, draw, lastChip, gearOut, payoff, forecast, resolve, enemyAct, endTurn, winFight,
-    nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, worth, nextFoe, baseLimit, has, isFight, charmsFor };
+    nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, worth, nextFoe, baseLimit, has, isFight, charmsFor,
+    gearInst, marksOf, markAt, liveMark, echoes, echoOut };
 })();
 </script>
 <script id="screen">
@@ -917,7 +991,7 @@ const Engine = (() => {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage is a convenience only */ } },
   };
-  const prefs = { sound: true };
+  const prefs = { sound: true, seen: {} };   // seen: how many times each kind of mark has been pointed out
   // S is the run on screen and `stable` is the copy last saved. `frozen` holds the numbers on show while a turn plays out.
   // `picking` means you are at the start screen, with no run in play. `epoch` goes up whenever the run in play changes,
   // so a turn that is still playing out for the old one can tell and give up. `armed` is the class waiting for a second tap.
@@ -940,9 +1014,22 @@ const Engine = (() => {
     diamond: '<path d="M12 2l8 10-8 10-8-10z"/>',
     heart: '<path d="M12 21C5.5 15.6 2 12.2 2 8.2a5.2 5.2 0 0 1 10-1.9 5.2 5.2 0 0 1 10 1.9c0 4-3.5 7.4-10 12.8z"/>',
     book: '<path d="M3 4.5C6 3.5 9 3.8 11 5.5v15c-2-1.7-5-2-8-1zM21 4.5c-3-1-6-.7-8 1v15c2-1.7 5-2 8-1z"/>',
+    lap: '<path d="M12 4.4V1l5.2 4.6L12 10.2V6.9a5.1 5.1 0 1 0 5.1 5.1h2.5A7.6 7.6 0 1 1 12 4.4z"/>',
   };
   const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
   const EL = { fire: 'flame', frost: 'snow', bolt: 'bolt', any: 'spark' };
+  /* ── marks: spaces you can stop on exactly ── */
+  const MARK = { star: 'diamond', heart: 'heart', drop: 'drop' };
+  const markName = t => lower(E.MARKS[t].name);
+  // What stopping on a mark does, for this piece of gear.
+  const markDoes = (t, key) => { const g = E.GEAR[key]; return t === 'star' ? (g.star === 'dodge' ? E.MARKS.star.dodge : E.MARKS.star[g.slot]) : E.MARKS[t].text; };
+  const markWord = (t, key) => { const g = E.GEAR[key]; return t === 'star' ? (g.star === 'dodge' ? 'dodge' : g.slot === 'atk' ? 'hit twice' : 'block twice') : t === 'heart' ? `heal ${E.MARKS.heart.heal}` : 'shrink a bomb'; };
+  const plate = t => `<svg class="plate" viewBox="0 0 24 24" aria-hidden="true">${ICON[MARK[t]]}</svg>`;   // the shape behind a marked space's number
+  // One short line under a track: what its marks are for.
+  function legend(inst) {
+    const types = [...new Set(inst.marks.map(m => m.t))]; if (!types.length) return '';
+    return 'Stop on ' + types.map((t, i) => `${i ? 'on ' : ''}<em class="mk m-${t}">${ico(MARK[t])}</em> to ${markWord(t, inst.key)}`).join(', ') + (E.GEAR[inst.key].lasting ? '.' : ', once a fight.');
+  }
   const elName = e => (e === 'any' ? 'Wild' : E.ELEMENTS[e].name);
   const eyes = (x1, x2, y, r) => [x1, x2].map(x => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="k" cx="${x + (x < 60 ? 1.5 : -1.5)}" cy="${y + 1.5}" r="${(r * .46).toFixed(1)}"/>`).join('');
   const shade = '<ellipse cx="60" cy="104" rx="38" ry="5" fill="rgba(0,0,0,.14)"/>';
@@ -1102,12 +1189,14 @@ const Engine = (() => {
     if (o.blk) bits.push(`blocks ${o.blk}`);
     if (o.chill) bits.push(`takes ${o.chill} off the enemy's attack this turn`);
     if (o.heal) bits.push(`heals you ${o.heal}`);
-    if (o.douse) bits.push('lifts your newest bomb out of the bust row');
+    if (o.douse) bits.push('takes 1 off your bust row');
     if (o.scout) bits.push('shows you the next chip in the bag');
     const s = bits.join(' and ');
-    return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+    return s.charAt(0).toUpperCase() + s.slice(1) + '.' + (E.echoes(sp) ? ' <em class="mk m-star">' + ico('diamond') + '</em> Goes off again if it is the last spell you cast before you stop, once a fight.' : '');
   }
-  const needPips = (sp, bk, i) => sp.need.map((e, j) => `<i class="pip ${e}${bk && (bk.done || bk.got[j]) ? ' on' : ''}"${i == null ? '' : ` data-slot="${i}-${j}"`}>${ico(EL[e])}</i>`).join('');
+  // A spell's slots. One that carries a diamond shows it after the last slot; `used` dims it once it has echoed this fight.
+  const needPips = (sp, bk, i, used) => sp.need.map((e, j) => `<i class="pip ${e}${bk && (bk.done || bk.got[j]) ? ' on' : ''}"${i == null ? '' : ` data-slot="${i}-${j}"`}>${ico(EL[e])}</i>`).join('') +
+    (E.echoes(sp) ? `<i class="pip echo${used ? ' used' : ''}">${ico('diamond')}</i>` : '');
 
   /* ── drawing the screen ── */
   function renderTop() {
@@ -1156,13 +1245,15 @@ const Engine = (() => {
     }
     if (find('star')) out.push(`<em class="tg star">${ico('diamond')}×2</em>`);
     if (find('dodge')) out.push(`<em class="tg star">${ico('diamond')}dodge</em>`);
+    if (find('heart')) out.push(`<em class="tg heal">${ico('heart')}+${find('heart').n}</em>`);
+    if (find('drop')) out.push(`<em class="tg">${ico('drop')}bomb −1</em>`);
     if (find('edge')) out.push(`<em class="tg">${ico('burst')}+${find('edge').n}</em>`);
     if (find('kept')) out.push(`<em class="tg kept">+${find('kept').n} kept</em>`);
     if (p.prism) out.push('<em class="tg prism">prism +8</em>');
     return out.join('');
   }
 
-  // A full track starts another lap: the same spaces, counting on from where they left off. Only the lap in play is drawn.
+  // A full track starts another lap: the same spaces and the same marks, counting on from where they left off. Only the lap in play is drawn.
   function gearLane(k, newId, p) {
     const inst = S.gear[k], g = E.GEAR[inst.key], n = inst.track.length, fill = S.fill[k], shown = p.fill[k];
     const lap = fill > 0 ? Math.floor((fill - 1) / n) : 0, base = lap * n, clip = x => Math.max(0, Math.min(n, x - base));
@@ -1171,22 +1262,23 @@ const Engine = (() => {
       `<span class="val" id="val-${k}">${val}<small>${k === 'atk' ? 'damage' : 'block'}</small></span></div><div class="track" style="grid-template-columns:repeat(${Math.max(12, n)},1fr)">`;
     for (const c of S.lanes[k]) if (clip(c.b) > clip(c.a)) h += `<b class="pill${c.ghost ? ' ghost' : ''}${c.k === 'bomb' ? ' blk' : ''}${c.id === newId ? ' in' : ''}" data-id="${c.id}" style="grid-column:${clip(c.a) + 1}/${clip(c.b) + 1}">${c.k === 'bomb' ? `<em class="pw">${ico('burst')}</em>` : c.ghost ? '' : pw(c)}</b>`;
     if (clip(shown) > clip(fill)) h += `<b class="pill maybe" style="grid-column:${clip(fill) + 1}/${clip(shown) + 1}"></b>`;
+    const spent = (S.spent && S.spent[k]) || [];
     for (let i = 0; i < n; i++) {
-      const at = base + i, v = E.worth(inst, at + 1);
-      h += `<i class="slot${at < shown ? ' on' : ''}${at === shown - 1 ? ' cur' : ''}${v ? '' : ' dead'}${!lap && inst.stars.includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${v || '·'}</span></i>`;
+      const at = base + i, v = E.worth(inst, at + 1), m = inst.marks.find(x => x.at === i);
+      h += `<i class="slot${at < shown ? ' on' : ''}${at === shown - 1 ? ' cur' : ''}${v ? '' : ' dead'}${m ? ' ' + m.t + (spent.includes(i) ? ' used' : '') : ''}" style="grid-column:${i + 1}">${m && m.t !== 'star' ? plate(m.t) : ''}<span>${v || '·'}</span></i>`;
     }
-    return h + `</div><div class="rule">${g.text}</div><div class="left">${leftHTML(k)}</div></div>`;
+    return h + `</div><div class="rule">${g.text} ${legend(inst)}</div><div class="left">${leftHTML(k)}</div></div>`;
   }
 
-  function bookLane(casts) {
-    const spare = S.spare ? Object.keys(S.spare).filter(e => S.spare[e] > 0) : [];
-    let h = `<div class="lane book" data-lane="spell"><div class="lh">${ico('book')}<b>Spellbook</b><span class="tags">${spare.length ? '<small>spare</small>' + spare.map(e => `<em class="tg ${e}">${ico(EL[e])}${S.spare[e]}</em>`).join('') : ''}</span>` +
+  function bookLane(casts, p) {
+    const spare = S.spare ? Object.keys(S.spare).filter(e => S.spare[e] > 0) : [], echo = S.screen === 'fight' && p.echo && !S.busted ? p.echo.list : [], spent = (S.spent && S.spent.spells) || [];
+    let h = `<div class="lane book" data-lane="spell"><div class="lh">${ico('book')}<b>Spellbook</b><span class="tags">${echo.length ? `<em class="tg star">${ico('diamond')}again</em>` : ''}${spare.length ? '<small>spare</small>' + spare.map(e => `<em class="tg ${e}">${ico(EL[e])}${S.spare[e]}</em>`).join('') : ''}</span>` +
       `<span class="val" id="val-def">${S.blk}<small>block</small></span></div>`;
     S.spells.forEach((sp, i) => {
       const bk = (S.book && S.book[i]) || { got: [], done: false }, n = (S.count && S.count[i]) || 0;
-      h += `<div class="spell${bk.done ? ' done' : ''}${casts && casts.includes(i) ? ' in' : ''}" data-spell="${i}"><b>${E.SPELLS[sp.key].name}</b><span class="fx">${spellBits(sp)}</span>${n ? `<em class="n">×${n}</em>` : ''}<span class="need">${needPips(sp, bk, i)}</span></div>`;
+      h += `<div class="spell${bk.done ? ' done' : ''}${casts && casts.includes(i) ? ' in' : ''}${echo.includes(i) ? ' echo' : ''}" data-spell="${i}"><b>${E.SPELLS[sp.key].name}</b><span class="fx">${spellBits(sp)}</span>${n ? `<em class="n">×${n}</em>` : ''}<span class="need">${needPips(sp, bk, i, spent.includes(i))}</span></div>`;
     });
-    return h + `<div class="rule">A full spell casts at once. When all have cast, the book turns over and spare mana pours in.</div><div class="left">${leftHTML('mana')}</div></div>`;
+    return h + `<div class="rule">A full spell casts at once. When all have cast, the book turns over. Stop right after a ${ico('diamond')} spell and it goes off again.</div><div class="left">${leftHTML('mana')}</div></div>`;
   }
 
   function bustLane(newId) {
@@ -1203,7 +1295,7 @@ const Engine = (() => {
 
   function renderBoard(newId, bumpLane, casts) {
     const p = frozen || E.payoff(S);
-    $('lanes').innerHTML = (S.spells ? bookLane(casts) : gearLane('atk', newId, p) + gearLane('def', newId, p)) + bustLane(newId) + (stamp ? `<div class="stamp"><b>${stamp}</b></div>` : '');
+    $('lanes').innerHTML = (S.spells ? bookLane(casts, p) : gearLane('atk', newId, p) + gearLane('def', newId, p)) + bustLane(newId) + (stamp ? `<div class="stamp"><b>${stamp}</b></div>` : '');
     if (bumpLane) { const v = $('val-' + bumpLane); if (v) v.classList.add('bump'); }
   }
 
@@ -1230,8 +1322,11 @@ const Engine = (() => {
       if (S.busted) say = S.spells ? `Bust. The backlash burns you for&nbsp;<b class="a">${burn}</b>, but your spells still count.` : 'Bust. Your gear does nothing this turn.';
       else if (!drawn && S.at === 0 && S.turn === 1) say = FIRST[S.cls](S.turnLimit);
       else if (f.kills) say = 'Stop now and <b class="a">&nbsp;that is the kill</b>.';
-      else if (S.spells) say = f.incoming ? `Stop now: take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>&nbsp;of its ${f.incoming}.` : 'Nothing is coming at you this turn. Cast away.';
-      else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.incoming ? (f.dodge ? ', and&nbsp;<b class="d">dodge</b>' : `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>`) : '') + '.';
+      else if (S.spells) {
+        const again = f.echo.list.length ? `${f.echo.list.map(i => E.SPELLS[S.spells[i].key].name).join(' and ')} again${f.dealt ? ` for&nbsp;<b class="a">${f.dealt}</b>` : ''}` : '';
+        say = f.incoming ? `Stop now: ${again ? lower(again) + ', ' : ''}take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>&nbsp;of its ${f.incoming}.` : again ? `Stop now: ${lower(again)}.` : 'Nothing is coming at you this turn. Cast away.';
+      } else say = `Stop now: hit for&nbsp;<b class="a">${f.dealt}</b>` + (f.incoming ? (f.dodge ? ', and&nbsp;<b class="d">dodge</b>' : `, take&nbsp;<b class="${f.taken ? 'a' : 'd'}">${f.taken}</b>`) : '') +
+        (f.heal ? `, heal&nbsp;<b class="g">${f.heal}</b>` : '') + (f.drop ? ', shrink a bomb' : '') + '.';
     }
     $('say').innerHTML = `<span>${say}</span>`;
     const spent = k => on && (k === 'flask' ? !!S.used.flask : k === 'coin' ? S.coin : k === 'hourglass' ? S.turn > 1 : false);
@@ -1245,14 +1340,14 @@ const Engine = (() => {
 
   /* ── sheets ── */
   const card = (key, inner) => `<div class="card${shownSheet === key ? '' : ' fresh'}" data-key="${key}">${inner}</div>`;
-  const miniTrack = inst => `<div class="track" style="grid-template-columns:repeat(${Math.max(12, inst.track.length)},1fr)">${inst.track.map((v, i) => `<i class="slot${v ? '' : ' dead'}${(inst.stars || []).includes(i) ? ' star' : ''}" style="grid-column:${i + 1}"><span>${v || '·'}</span></i>`).join('')}</div>`;
+  const miniTrack = inst => `<div class="track" style="grid-template-columns:repeat(${Math.max(12, inst.track.length)},1fr)">${inst.track.map((v, i) => { const m = inst.marks.find(x => x.at === i); return `<i class="slot${v ? '' : ' dead'}${m ? ' ' + m.t : ''}" style="grid-column:${i + 1}">${m && m.t !== 'star' ? plate(m.t) : ''}<span>${v || '·'}</span></i>`; }).join('')}</div>`;
   const sw = (id, on, title, sub) => `<button class="sw" data-sw="${id}" aria-pressed="${on}"><span>${title}<small>${sub}</small></span><i></i></button>`;
   const links = '<div class="links"><button class="link" data-kit="1">See your kit</button><button class="link" data-open="pause">Pause</button></div>';   // under every choice: look at what you have, or step away
   const whereAt = s => `${E.CLASSES[s.cls].name}. ${E.ACTS[s.path[s.at].act].name}, stop ${s.at + 1} of ${s.path.length}.`;
   const resumable = () => (stable && stable.screen !== 'won' && stable.screen !== 'lost' ? stable : null);   // a saved run that is still going
   // One choice on a sheet: a heading, a line of text and, for gear, its track. `attr` makes it a button; without it, it is just shown.
   const wide = (attr, head, text, extra) => `<${attr ? 'button' : 'div'} class="opt wide${attr ? '' : ' flat'}" ${attr || ''}><b>${head}</b><small>${text}</small>${extra || ''}</${attr ? 'button' : 'div'}>`;
-  const gearOpt = (attr, inst, note) => wide(attr, E.GEAR[inst.key].name + (note ? `<em>${note}</em>` : ''), E.GEAR[inst.key].text, miniTrack(inst));
+  const gearOpt = (attr, inst, note) => wide(attr, E.GEAR[inst.key].name + (note ? `<em>${note}</em>` : ''), `${E.GEAR[inst.key].text} ${legend(inst)}`, miniTrack(inst));
   const spellOpt = (attr, sp, note, extra) => wide(attr, `${E.SPELLS[sp.key].name}${note ? `<em>${note}</em>` : ''}<span class="need">${needPips(sp)}</span>`, spellText(sp), extra);
   const freshSpell = key => ({ key, need: E.SPELLS[key].need, pow: 1 });
   // The sums behind a spell: what one turn of the book costs, against the mana in the bag.
@@ -1279,11 +1374,11 @@ const Engine = (() => {
 
   function smithOpt(o, i) {
     const at = `data-smith="${i}"`, after = E.smithed(S, o);
-    if (!o.slot) return wide(at, `${o.op === 'empower' ? 'Empower' : 'Quicken'} ${lower(E.SPELLS[after.key].name)}<span class="need">${needPips(after)}</span>`,
-      (o.op === 'empower' ? 'Stronger. It now ' : 'One slot fewer to fill. It still ') + lower(spellText(after)));
+    if (!o.slot) return wide(at, `${o.op === 'empower' ? 'Empower' : o.op === 'etch' ? 'Etch' : 'Quicken'} ${lower(E.SPELLS[after.key].name)}<span class="need">${needPips(after)}</span>`,
+      (o.op === 'empower' ? 'Stronger. It now ' : o.op === 'etch' ? 'A diamond on it. It still ' : 'One slot fewer to fill. It still ') + lower(spellText(after)));
     const g = E.GEAR[after.key], name = lower(g.name);
     const head = o.op === 'hone' ? `Hone your ${name}` : `Mark your ${name}`;
-    const text = o.op === 'hone' ? 'Every space is worth 1 more.' : `A diamond on space ${o.at + 1}. Stop exactly there ${g.star === 'dodge' ? 'to dodge the whole attack' : 'and it counts double'}.`;
+    const text = o.op === 'hone' ? 'Every space is worth 1 more.' : `One more diamond, on space ${o.at + 1}. Stop exactly there to ${markDoes('star', after.key)}${g.lasting ? '' : ', once a fight'}.`;
     return wide(at, head, text, miniTrack(after));
   }
 
@@ -1318,8 +1413,10 @@ const Engine = (() => {
       [chip({ k: 'def', v: 2 }), 'Blue chips fill your armour the same way.'],
       [chip({ k: 'bomb', v: 3 }), 'Black chips fill the bust row. Go past the end and the turn is wasted.'],
       [`<em class="mk el bolt">${ico('bolt')}</em>`, 'A fire, frost or lightning chip changes the gear it lands in for the turn. The next one replaces it.'],
-      [`<em class="mk">${ico('diamond')}</em>`, 'A track never runs out. Fill it and it starts another lap, each space worth 1 more.'],
+      [`<em class="mk">${ico('lap')}</em>`, 'A track never runs out. Fill it and it starts another lap, each space worth 1 more.'],
+      [`<em class="mk">${ico('diamond')}</em>`, 'Some spaces are marked. Stop exactly on one and it pays out, once a fight: the line under the track says what.'],
     ];
+    if (S.spells) how.push([`<em class="mk">${ico('diamond')}</em>`, 'A spell with a diamond goes off again if it is the last spell you cast before you stop. Once a fight for each.']);
     if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
     return card('rules', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
       <li><span>Stop whenever you like. ${S.spells ? 'Your block holds' : 'Your weapon hits, your armour blocks'}, then the enemy does what it said it would.</span></li>
@@ -1351,7 +1448,7 @@ const Engine = (() => {
     if (S.screen === 'chest') return card(id, `<h2>The ${E.ENEMIES[S.path[S.at].foe].name}'s hoard</h2><p>Take one thing.${S.gear ? ' New gear replaces what you carry.' : ''}</p><div class="opts one">` +
       o.opts.map((x, i) => {
         const at = `data-chest="${i}"`;
-        if (x.kind === 'gear') { const g = E.GEAR[x.key]; return gearOpt(at, { key: x.key, track: g.track, stars: g.stars || [] }, `replaces your ${lower(E.GEAR[S.gear[g.slot].key].name)}`); }
+        if (x.kind === 'gear') { const g = E.GEAR[x.key]; return gearOpt(at, E.gearInst(x.key), `replaces your ${lower(E.GEAR[S.gear[g.slot].key].name)}`); }
         return x.kind === 'spell' ? spellOpt(at, freshSpell(x.key), 'new spell', bookSums(x.key)) : wide(at, `${E.CHARMS[x.key].name}<em>charm</em>`, E.CHARMS[x.key].text);
       }).join('') + `</div><button class="go alt" data-chest="">Leave it all</button>${links}`);
     if (S.screen === 'fork') {
@@ -1416,6 +1513,14 @@ const Engine = (() => {
     const doused = ev.doused || (ev.casts.find(x => x.doused) || {}).doused;
     if (doused) Sfx.douse();
     const prism = S.gear && E.has(S, 'prism') && seen < 3 && S.seen.length >= 3;
+    // Landing on a mark is worth pointing out the first few times.
+    let landed = '';
+    if (!ev.bust && !ev.killed) {
+      const p = E.payoff(S), k = ev.lane === 'atk' || ev.lane === 'def' ? ev.lane : null, t = k ? p.mark[k] : null;
+      const tell = (type, text) => { if ((prefs.seen[type] || 0) < 3) { prefs.seen[type] = (prefs.seen[type] || 0) + 1; store.set(PREFS, prefs); landed = text; } };
+      if (t) tell(t, `On a ${markName(t)}. Stop now to ${markDoes(t, S.gear[k].key)}.`);
+      else if (S.spells && ev.casts.length && p.echo.list.length) tell('echo', `${p.echo.list.map(i => E.SPELLS[S.spells[i].key].name).join(' and ')} carries a diamond. Stop now and it goes off again.`);
+    }
     // One line of news a draw, most surprising first.
     const news = ev.flask ? 'Flask! That bomb goes back in the bag.'
       : ev.coin ? 'Lucky coin. That 1 doesn\'t count.'
@@ -1425,6 +1530,7 @@ const Engine = (() => {
       : doused ? 'Doused. 1 off your bust row.'
       : S.gear && ev.lane && ev.lane !== 'bomb' && ev.to > S.gear[ev.lane].track.length && Math.floor((ev.to - 1) / S.gear[ev.lane].track.length) > Math.floor((Math.max(ev.from, 1) - 1) / S.gear[ev.lane].track.length) && once('lap' + ev.lane) ? `Your ${gearName(ev.lane)} is full. It goes round again.`
       : ev.spared && once('spare') ? 'No open slot for that. Spare mana waits for the book to turn.'
+      : landed ? landed
       : ev.reshuffled ? 'Bag ran dry. Your discards went back in.' : '';
     if (news) toast(news);
     if (ev.killed) winSeq(); else if (ev.bust) bustSeq();
@@ -1456,17 +1562,19 @@ const Engine = (() => {
     const art = $('art'), me = $('meHp'), bar = $('meBar').parentNode, busted = S.busted, name = foeName();   // numbers pop on your health, words on the bar
     frozen = E.payoff(S);
     const r = E.resolve(S);
-    if (S.spells) told = busted ? `Bust. The backlash burns you for&nbsp;<b class="a">${r.backlash}</b>.` : r.blk ? `You stop behind&nbsp;<b class="d">${r.blk}</b>&nbsp;block.` : 'You stop with no block up.';
-    else told = busted ? 'Bust. Your gear does nothing this turn.'
-      : r.dealt ? `You hit the ${name} for&nbsp;<b class="a">${r.dealt}</b>.${r.absorbed ? ` It blocked ${r.absorbed}.` : ''}${r.heal ? ` You heal ${r.heal}.` : ''}`
-      : r.dmg ? `The ${name} blocked all ${r.dmg}.` : 'No damage from you this turn.';
+    const again = r.echo.length ? r.echo.map(i => E.SPELLS[S.spells[i].key].name).join(' and ') + ' goes off again' + (r.dealt ? ` for&nbsp;<b class="a">${r.dealt}</b>` : '') + '. ' : '';
+    if (S.spells) told = busted ? `Bust. The backlash burns you for&nbsp;<b class="a">${r.backlash}</b>.` : again + (r.blk ? `You stop behind&nbsp;<b class="d">${r.blk}</b>&nbsp;block.` : 'You stop with no block up.');
+    else told = (busted ? 'Bust. Your gear does nothing this turn.'
+      : r.dealt ? `You hit the ${name} for&nbsp;<b class="a">${r.dealt}</b>.${r.absorbed ? ` It blocked ${r.absorbed}.` : ''}`
+      : r.dmg ? `The ${name} blocked all ${r.dmg}.` : 'No damage from you this turn.') +
+      (r.heal + r.mend ? ` You heal ${r.heal + r.mend}.` : '') + (r.shrunk ? ` Your ${r.shrunk.from} bomb is a ${r.shrunk.to} for this fight.` : '');
     renderBoard(); renderFoe(); renderLive();
     if (r.backlash) { Sfx.hurt(); buzz(45); flash($('me'), 'shake'); popNum(me, '−' + r.backlash, ''); await sleep(620); }
     else if (r.dmg > 0) {
       if (r.dealt > 0) { flash(art, 'hit'); Sfx.hit(r.dealt); buzz(20); popNum(art, '−' + r.dealt, ''); } else { Sfx.block(); popNum(art, 'Blocked', 'd'); }
-      if (r.heal) { Sfx.heal(); popNum(me, '+' + r.heal, 'g'); }
+      if (r.heal + r.mend) { Sfx.heal(); popNum(me, '+' + (r.heal + r.mend), 'g'); }
       await sleep(620);
-    } else await sleep(busted ? 150 : S.spells ? 240 : 380);
+    } else { if (r.mend) { Sfx.heal(); popNum(me, '+' + r.mend, 'g'); } await sleep(busted ? 150 : S.spells ? 240 : 380); }
     if (run !== epoch) return;
     if (r.lost) return loseSeq();
     if (r.dead) return winSeq();
@@ -1491,12 +1599,17 @@ const Engine = (() => {
   function onStop() { if (busy || uiSheet || S.screen !== 'fight') return; Sfx.tap(); resolveSeq(); }
 
   // Hold Draw to keep drawing while nothing in the bag could bust you. It lets go by itself the moment there is something to decide:
-  // a chip that could bust, a kill on offer, or a diamond you are standing on.
-  let holdT = 0, pressed = false, held = false;
+  // a chip that could bust, a kill on offer, or landing on a mark, a closer or a spell that would echo.
+  // What you were already standing on when you pressed is yours to draw on from: only a new landing stops the hold.
+  let holdT = 0, pressed = false, held = false, stoodOn = '';
+  function standing() {
+    if (S.screen !== 'fight' || S.busted) return '';
+    const p = E.payoff(S);
+    return S.spells ? (p.echo.list.length ? 'e' + p.echo.list.join('.') : '') : (p.mark.atk ? 'a' + p.fill.atk : '') + (p.mark.def ? 'd' + p.fill.def : '') + (p.closer ? 'c' + S.last : '');
+  }
   function freeDraw() {
     if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S) || risky() || E.forecast(S).kills) return false;
-    if (S.gear) { const p = E.payoff(S); if (p.dodge || p.closer || p.notes.atk.concat(p.notes.def).some(n => n.t === 'star')) return false; }
-    return true;
+    const on = standing(); return !on || on === stoodOn;
   }
   function holdTick() { if (pressed && freeDraw()) { held = true; onDraw(); holdT = setTimeout(holdTick, 130); } }
   const letGo = () => { pressed = false; clearTimeout(holdT); };
@@ -1519,8 +1632,19 @@ const Engine = (() => {
     renderAll();
   }
   const valid = s => s && s.v === 2 && E.CLASSES[s.cls] && Array.isArray(s.chips) && Array.isArray(s.path) && s.path[s.at] && typeof s.hp === 'number' && s.lanes && s.fill && s.en && (s.gear || s.spells);
-  // A run saved under older rules can be waiting at a smith who offers to lengthen a track. Tracks no longer end, so he hones it.
-  function mend(s) { if (s.offer && s.offer.type === 'smith') s.offer.opts.forEach(o => { if (o.op === 'long') o.op = 'hone'; }); return s; }
+  // A run saved under older rules is brought up to date here.
+  function mend(s) {
+    if (s.offer && s.offer.type === 'smith') s.offer.opts.forEach(o => { if (o.op === 'long') o.op = 'hone'; });   // tracks no longer end, so the smith hones instead
+    if (s.gear) for (const k of ['atk', 'def']) {   // gear used to carry only diamonds: give it today's marks, and keep any the smith added
+      const g = s.gear[k]; if (g.marks) continue;
+      g.marks = E.marksOf(g.key);
+      for (const at of g.stars || []) if (at != null && !g.marks.some(m => m.at === at)) g.marks.push({ at, t: 'star' });
+      g.marks.sort((a, b) => a.at - b.at); delete g.stars;
+    }
+    if (!s.spent) s.spent = { atk: [], def: [], spells: [] };
+    if (!s.echo) s.echo = [];
+    return s;
+  }
   function start(data) {
     Object.assign(prefs, store.get(PREFS) || {});
     const handed = data && data.S, saved = handed || store.get(RUN);
@@ -1531,7 +1655,7 @@ const Engine = (() => {
   }
 
   $('draw').addEventListener('click', () => { if (held) held = false; else onDraw(); });   // the click that ends a hold is not a draw
-  $('draw').addEventListener('pointerdown', () => { pressed = true; held = false; clearTimeout(holdT); holdT = setTimeout(holdTick, 380); });
+  $('draw').addEventListener('pointerdown', () => { pressed = true; held = false; stoodOn = S && !busy ? standing() : ''; clearTimeout(holdT); holdT = setTimeout(holdTick, 380); });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave']) $('draw').addEventListener(type, letGo);
   $('stop').addEventListener('click', onStop);
   const open = name => () => { if (picking) return; Sfx.tap(); uiSheet = name; renderSheet(); };

@@ -4,13 +4,15 @@
 //   node sim/sim.js --runs 1000         more runs per row
 //   node sim/sim.js --class wizard      one class only
 //   node sim/sim.js --items knight      how strong each piece of gear, spell and charm is for a class
-//   node sim/sim.js --taps              where a turn's draws go: how many could bust, how many turns hold no risk at all
+//   node sim/sim.js --taps              where a turn's draws go: how many could bust, how many turns hold nothing to weigh
 //
 // Three kinds of player:
 //   never risks   draws only while no chip left in the bag could bust
 //   judges        takes a risky chip when what a good chip would add outweighs what a bust would throw away.
 //                 Its boldness is a number: 1 is even-handed about the next chip, 2 leans in, 0.5 hangs back.
 //   flat          keeps drawing while the chance the next chip busts is under a fixed threshold, whatever is at stake
+// All three stop on a killing blow, and all three weigh a mark the same way: standing on one (or on a closer, or an echo),
+// they play the rest of the turn out a few times in their heads and stay put if stopping now comes out ahead.
 const E = require('./engine.js');
 const arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1] || true; };
 const RUNS = +arg('runs') || 300, HP = 2;   // HP: how many points of damage dealt one point of your own health is worth to the judging player
@@ -24,17 +26,37 @@ function danger(S) {
   return pool.filter(c => c.k === 'bomb' && S.bust + bombWorth(S, c) > S.turnLimit).length / pool.length;
 }
 
-// Standing on a diamond that is worth more than another chip: a chip of that colour would knock you off it.
-function holdsDiamond(S, f) {
-  if (!S.gear) return false;
+// What you are standing on that another chip could take away: a mark, a closer, or a spell waiting to echo. '' if nothing.
+function standing(S) {
   const p = E.payoff(S);
-  return (p.dodge && f.incoming - p.blk >= 4) || (p.notes.atk.some(n => n.t === 'star') && f.taken <= 2 && p.own.atk >= 12);
+  if (S.spells) return p.echo.list.length ? 'e' + p.echo.list.join('.') : '';
+  return (p.mark.atk ? 'a' + p.fill.atk : '') + (p.mark.def ? 'd' + p.fill.def : '') + (p.closer ? 'c' + S.last : '');
+}
+// How a turn comes out, as one number: damage dealt, plus your own health gained or lost (each point worth HP points of damage).
+const LOOKS = 10;
+function outcome(T, en0, hp0) {
+  const r = E.resolve(T);
+  if (!r.dead && !r.lost) E.enemyAct(T);
+  return (en0 - Math.max(0, T.en.hp)) + HP * (T.hp - hp0) + (r.shrunk ? 3 : 0);
+}
+// Stay on what you are standing on? Compare stopping now with drawing on until something could bust you.
+function holds(S, think) {
+  if (!think || !standing(S)) return false;
+  const snap = JSON.stringify(S), en0 = S.en.hp, hp0 = S.hp;
+  const now = outcome(JSON.parse(snap), en0, hp0);
+  let sum = 0;
+  for (let i = 0; i < LOOKS; i++) {
+    const T = JSON.parse(snap);
+    do E.draw(T, think); while (E.canDraw(T) && danger(T) === 0 && !E.forecast(T).kills);
+    sum += outcome(T, en0, hp0);
+  }
+  return now >= sum / LOOKS;
 }
 
-// The judging player. `bold` 0 never risks a bust.
-function judges(S, bold) {
+// The judging player. `bold` 0 never risks a bust. `think` is the dice it uses to look ahead when it stands on a mark.
+function judges(S, bold, think) {
   if (!E.canDraw(S)) return false;
-  const f = E.forecast(S); if (f.kills || holdsDiamond(S, f)) return false;
+  const f = E.forecast(S); if (f.kills || holds(S, think)) return false;
   const d = danger(S); if (d === 0) return true;
   if (!bold) return false;
   const pool = S.bag.length ? S.bag : S.discard, it = E.intent(S), raw = it.t === 'atk' ? Math.max(0, it.n - (S.en.chill || 0)) : 0;
@@ -52,13 +74,13 @@ function judges(S, bold) {
 }
 
 // The flat player.
-function flat(S, theta) {
+function flat(S, theta, think) {
   if (!E.canDraw(S)) return false;
   const f = E.forecast(S);
-  if (f.kills) return false;
+  if (f.kills || holds(S, think)) return false;
   return danger(S) < (E.has(S, 'flask') && !S.used.flask ? Math.max(theta * 2.5, 0.3) : theta);
 }
-const keepDrawing = (S, who) => (who.theta != null ? flat(S, who.theta) : judges(S, who.bold));
+const keepDrawing = (S, who, think) => (who.theta != null ? flat(S, who.theta, think) : judges(S, who.bold, think));
 
 function pickChips(S) {
   const o = S.offer, tot = { atk: 0, def: 0, fire: 0, frost: 0, bolt: 0 }, need = { fire: 0, frost: 0, bolt: 0 };
@@ -77,21 +99,25 @@ function pickChips(S) {
 function pickFence(S) { const g = S.offer.groups; let best = -1; g.forEach((x, i) => { if (!x.p && !x.e && x.v <= 2 && (best < 0 || x.v < g[best].v)) best = i; }); return best < 0 ? null : best; }
 function pickCamp(S) { const o = S.offer; if (S.maxHp - S.hp >= 10) return 'rest'; if (o.defuse >= 2) return 'defuse'; return o.sharpen.length ? 'sharpen' : 'rest'; }
 
-const newAct = () => ({ turns: 0, draws: 0, busts: 0, dealt: 0, took: 0, risky: 0, quiet: 0, calm: 0, idle: 0, kills: 0, lapped: 0 });
+const newAct = () => ({ turns: 0, draws: 0, busts: 0, dealt: 0, took: 0, risky: 0, quiet: 0, dull: 0, stood: 0, held: 0, calm: 0, idle: 0, kills: 0, lapped: 0 });
 
 // who: { bold } or { theta }. opt.setup(S) changes the run before it starts; opt.chest(S, opts) picks from a chest (null leaves it).
 function playRun(seed, clsKey, who, opt = {}) {
-  const rng = rng32(seed), S = E.newRun(clsKey, rng), acts = [0, 1, 2].map(newAct);
+  const rng = rng32(seed), think = opt.blind ? null : rng32(seed + 99991), S = E.newRun(clsKey, rng), acts = [0, 1, 2].map(newAct);
   if (opt.setup) { opt.setup(S); S.tally.turns = 0; E.startFight(S, rng); }   // start fight one again, now holding it
   for (let guard = 0; S.screen !== 'won' && S.screen !== 'lost' && guard < 1e5; guard++) {
     if (S.screen === 'fight') {
-      const a = acts[S.path[S.at].act], foe0 = S.en.hp, me0 = S.hp, calm = E.intent(S).t !== 'atk'; let risky = 0;
-      while (keepDrawing(S, who)) {
+      const a = acts[S.path[S.at].act], foe0 = S.en.hp, me0 = S.hp, calm = E.intent(S).t !== 'atk'; let risky = 0, stood = 0, on = '';
+      for (;;) {
+        const was = on; on = E.canDraw(S) ? standing(S) : '';
+        if (on && on !== was) stood++;                             // landed on something worth stopping for
+        if (!keepDrawing(S, who, think)) break;
         const d = danger(S), ev = E.draw(S, rng); a.draws++;
         if (d > 0) risky++;                                        // a chip that could have ended the turn
         if (calm && ev.chip && ev.chip.k === 'def') a.idle++;      // block drawn with nothing to block
       }
-      a.turns++; a.risky += risky; if (!risky) a.quiet++; if (calm) a.calm++; if (S.busted) a.busts++;
+      a.turns++; a.risky += risky; a.stood += stood; if (!risky) a.quiet++; if (!risky && !stood) a.dull++; if (calm) a.calm++; if (S.busted) a.busts++;
+      if (!S.busted && S.en.hp > 0 && standing(S)) a.held++;       // stopped on a mark, a closer or an echo
       if (S.gear && !S.busted && ['atk', 'def'].some(k => S.fill[k] > S.gear[k].track.length)) a.lapped++;
       const tally = () => { a.dealt += foe0 - Math.max(0, S.en.hp); a.took += me0 - S.hp; }, won = () => { a.kills++; E.winFight(S, rng); };
       if (S.en.hp <= 0) { tally(); won(); continue; }
@@ -125,7 +151,7 @@ function batch(clsKey, who, opt, runs = RUNS) {
   return { win: wins / runs, turns: turns / runs, died: died.map(d => d / runs), acts };
 }
 const PLAYERS = [['never risks', { bold: 0 }], ['judges, 0.5', { bold: 0.5 }], ['judges, 1', { bold: 1 }], ['judges, 2', { bold: 2 }], ['judges, 4', { bold: 4 }], ['flat 10%', { theta: 0.1 }]];
-module.exports = { E, playRun, batch, judges, flat, danger, rng32, PLAYERS };
+module.exports = { E, playRun, batch, judges, flat, danger, standing, holds, rng32, PLAYERS };
 
 if (require.main === module) {
   const pct = x => (100 * x).toFixed(0).padStart(3) + '%', f1 = x => x.toFixed(1);
@@ -137,13 +163,13 @@ if (require.main === module) {
     for (const c of (arg('class') ? [arg('class')] : Object.keys(E.CLASSES))) {
       const b = batch(c, { bold: best(c) });
       console.log(`\n${E.CLASSES[c].name}, judging at ${best(c)}, wins ${pct(b.win).trim()}`);
-      b.acts.forEach((a, i) => console.log(`  act ${i + 1}  ${f1(a.draws / a.turns).padStart(4)} chips a turn, ${f1(a.risky / a.turns)} could bust  | turns with no risky chip ${pct(a.quiet / a.turns)}  | killing turns ${pct(a.kills / a.turns)}` +
+      b.acts.forEach((a, i) => console.log(`  act ${i + 1}  ${f1(a.draws / a.turns).padStart(4)} chips a turn, ${f1(a.risky / a.turns)} could bust, ${f1(a.stood / a.turns)} landings on a mark  | turns with no risky chip ${pct(a.quiet / a.turns)}, with nothing to weigh ${pct(a.dull / a.turns)}  | stopped on a mark ${pct(a.held / a.turns)}  | killing turns ${pct(a.kills / a.turns)}` +
         `  | enemy not attacking ${pct(a.calm / a.turns)}` + (E.CLASSES[c].gear ? `, ${f1(a.idle / Math.max(1, a.calm))} blue chips drawn on those turns  | past the first lap ${pct(a.lapped / a.turns)}` : '')));
     }
   } else if (arg('items')) {
     // Start a run already holding one thing, leave the chests shut, and compare with the starting kit.
     const cls = arg('items') === true ? 'knight' : arg('items'), who = { bold: best(cls) }, none = () => null;
-    const inst = key => ({ key, track: E.GEAR[key].track.slice(), stars: (E.GEAR[key].stars || []).slice() });
+    const inst = E.gearInst;
     const row = (label, setup) => console.log(`  ${label.padEnd(18)} ${pct(batch(cls, who, { chest: none, setup }).win)}`);
     console.log(`${cls}: win rate when the run starts with one extra thing (${RUNS} runs each, the judging player at ${who.bold}, chests left shut)`);
     row('starting kit', null);
