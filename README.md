@@ -13,6 +13,7 @@ The whole game is `index.html`. Open it in a browser and play: no build step, no
 - A track never runs out. Fill it and it starts another lap, with every space worth 1 more than the one before.
 - Some spaces are marked. Stop exactly on one and it pays out: a diamond doubles the gear, a heart heals, a drop shrinks a bomb. Each mark works once a fight.
 - What you don't need fills the purse: block that nothing hit, and damage past the killing blow. Its coins are yours when the enemy dies, and a market takes them.
+- Some chips carry fire, frost or lightning, and the gear they land in takes that element on for the turn. Land a different element on the same gear and the two react on the spot: more room in the bust row, a hit, or a look at the next chip.
 - Most enemies past the first few have a rule of their own, printed under their plan. One hits harder for every bomb in your bust row, one pockets the last chip you draw, one takes double while it winds up. Each asks for a different kind of turn.
 - Hold **Draw** to keep drawing while nothing left in the bag could bust you. It lets go when there is something to decide: a chip that could bust you, a mark you have just landed on, a closer, a killing blow, or an enemy whose attack would grow with the next chip.
 - The run saves itself after every chip, so you can leave at any point. **Pause**, then **Save and exit**, goes back to the start screen, where you can continue the run or start another in its place.
@@ -108,7 +109,17 @@ Twin, Reckless, Volatile and Banker turn up among the chips fights offer, and at
 | Frost | Half its damage also blocks | Half again as much block |
 | Lightning | +1 damage for every chip in it | +1 block for every chip in it |
 
-Two charms turn that into combos: the Alloy ring lets gear hold two elements at once, and the Prism pays 8 damage and 8 block for drawing all three in one turn.
+**Reactions.** When an elemental chip lands on gear that is holding a different element, the new one takes over and the two react on the spot. Each pair reacts once a turn.
+
+| The pair | Reaction | What it does |
+| --- | --- | --- |
+| Fire and frost | Steam | Your bust row is 1 longer this turn. |
+| Frost and lightning | Shatter | Damage at once: 2 in the first act, 4 in the second, 6 in the third. |
+| Fire and lightning | Flare | Shows you the next chip in the bag. |
+
+The Flamebrand and the Glacier shield hold an element of their own, so one chip of another element is enough to set them off. The Wizard has no gear to swap elements on, so there it is spare mana: spare mana of two elements reacts, and stays spare.
+
+Two charms add to that: the Alloy ring lets gear hold two elements at once, so a third reacts with both, and the Prism pays 8 damage and 8 block for drawing all three in one turn.
 
 ## Charms
 
@@ -124,13 +135,13 @@ Every enemy shows what it will do this turn and what comes after. Seven of the e
 | Bat | The meadow | 20 | |
 | Sporecap | The meadow | 25 | |
 | Golem | The meadow, mini-boss | 34 | **Stone skin.** Starts every turn behind 2 block, so small hits are wasted on it. |
-| Crab | The caves | 51 | |
-| Wraith | The caves | 48 | **Bomb-hungry.** +1 to its attack for everything in your bust row. |
-| Imp | The caves | 45 | **Light fingers.** Pockets the last chip you draw each turn, until it dies. End on a bomb and it takes the bomb. |
-| Hag | The caves, mini-boss | 66 | **Regrowth.** Regrows 3 health at the end of every turn. |
-| Drake | The keep | 114 | **Soft belly.** Takes double damage while it winds up. |
-| Sentinel | The keep | 84 | **Stone skin.** Starts every turn behind 5 block. |
-| Ogre | The keep, boss | 175 | **Temper.** +1 to its attack for every chip you draw past 10 in a turn. |
+| Crab | The caves | 53 | |
+| Wraith | The caves | 50 | **Bomb-hungry.** +1 to its attack for everything in your bust row. |
+| Imp | The caves | 47 | **Light fingers.** Pockets the last chip you draw each turn, until it dies. End on a bomb and it takes the bomb. |
+| Hag | The caves, mini-boss | 69 | **Regrowth.** Regrows 3 health at the end of every turn. |
+| Drake | The keep | 118 | **Soft belly.** Takes double damage while it winds up. |
+| Sentinel | The keep | 87 | **Stone skin.** Starts every turn behind 5 block. |
+| Ogre | The keep, boss | 182 | **Temper.** +1 to its attack for every chip you draw past 10 in a turn. |
 
 The attack an enemy shows is what it is worth right now, so the Wraith's and the Ogre's numbers climb as you draw. What each enemy does turn by turn is its `pattern` in the `ENEMIES` table, and the rules are in `TRAITS`.
 
@@ -141,7 +152,7 @@ The purse is a third cauldron, and it keeps its fill from turn to turn. What you
 - **Spare block.** Whatever block the enemy's attack did not use up. All of it, on a turn the enemy does not attack, or one you dodge.
 - **Overkill.** Damage past the killing blow, and the block you had standing when it landed.
 
-Every so many points is a coin: a fifth of the enemy's health, so 3 for a Slime and 40 for the Ogre. A fight pays 8 coins at most, and they are yours when the enemy dies. A bust puts nothing in.
+Every so many points is a coin: a fifth of the enemy's health, so 3 for a Slime and 36 for the Ogre. A fight pays 8 coins at most, and they are yours when the enemy dies. A bust puts nothing in.
 
 A market follows each mini-boss, and there is one beside the last camp. Buy as much as your gold allows:
 
@@ -161,7 +172,7 @@ A market follows each mini-boss, and there is one beside the last camp. Buy as m
 2. the rules engine, in `<script id="engine">`: no DOM, and the whole game state is one plain JSON object
 3. the screen, in `<script id="screen">`: draws that state and plays out each turn
 
-The numbers are tables at the top of the engine: `ELEMENTS`, `GEAR`, `CHARMS`, `SPELLS`, `POWERS`, `CLASSES`, `TRAITS`, `ENEMIES`, `ACTS`, `PATH` (the thirteen stops), `TIERS` and `MANA` (what is offered after a fight, by act) and `CFG`.
+The numbers are tables at the top of the engine: `ELEMENTS`, `REACTIONS`, `GEAR`, `CHARMS`, `SPELLS`, `POWERS`, `CLASSES`, `TRAITS`, `ENEMIES`, `ACTS`, `PATH` (the thirteen stops), `TIERS` and `MANA` (what is offered after a fight, by act) and `CFG`.
 
 ## Checking the balance
 
@@ -183,21 +194,23 @@ All of them stop on a killing blow. All of them weigh a mark the same way: stand
 
 | Player | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
-| Never risks | 45% | 51% | 51% |
-| Judges, 0.5 | 63% | 61% | 71% |
-| Judges, 1 | 67% | 65% | 65% |
-| Judges, 2 | 69% | 69% | 57% |
-| Judges, 4 | 58% | 67% | 57% |
-| Flat 10% | 61% | 63% | 64% |
+| Never risks | 49% | 50% | 54% |
+| Judges, 0.5 | 61% | 65% | 75% |
+| Judges, 1 | 74% | 69% | 73% |
+| Judges, 2 | 74% | 72% | 67% |
+| Judges, 4 | 61% | 73% | 63% |
+| Flat 10% | 67% | 66% | 71% |
 
 What that says:
 
-- Never risking a bust loses about as often as it wins. Judged risk is worth between 18 and 24 points of win rate.
+- Never risking a bust loses about as often as it wins. Judged risk is worth between 21 and 25 points of win rate.
 - Each class has its own best nerve. The Wizard does best hanging back, because a bust costs health it cannot spare. The Knight and the Rogue do best leaning in.
-- A Knight run is about 38 turns, a Rogue run about 31 and a Wizard run about 26.
-- A won run earns about 29 gold. Shopping is worth 11 points of win rate to the Knight, 7 to the Rogue and 16 to the Wizard, measured against the same players walking past every market. The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
+- A Knight run is about 38 turns, a Rogue run about 30 and a Wizard run about 25.
+- A won run earns about 29 gold. Shopping is worth 11 points of win rate to the Knight, 6 to the Rogue and 16 to the Wizard, measured against the same players walking past every market. The Knight and Rogue mostly throw chips out, about two a run. The Wizard mostly buys mana.
 
-What the enemies' rules cost, one at a time: the judging player again, 300 runs a cell, with every enemy at the health it has now.
+What the reactions are worth: the same 400 runs with them switched off win 66% for the Knight, 64% for the Rogue and 71% for the Wizard (judging), and 44%, 45% and 48% never risking. So they are worth 8 points to the Knight and the Rogue and 4 to the Wizard. Enemies from the second act on have about 4% more health than before to pay for that. Of the gear, the Flamebrand gains most, since one chip of another element sets it off: a Knight who starts a run holding one wins 72% with reactions and 56% without, where the starting kit gains 8 points and the Glacier shield 9 (300 runs each, chests left shut).
+
+What the enemies' rules cost, one at a time: the judging player again, 300 runs a cell. This was measured before elements reacted, with every enemy at the health it had then (about 4% less than now from the second act on).
 
 | Rules in play | Knight | Rogue | Wizard |
 | --- | --- | --- | --- |
@@ -236,8 +249,9 @@ How strong the newer chip powers are: a run that starts with one extra red chip 
 Where a turn's draws go, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
 
 - Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 18 in the last, and about 1 of them is drawn while anything left in the bag could bust.
-- Turns that hold nothing to weigh, meaning no risky chip, no landing on a mark, a closer or a banker, and no enemy rule putting a price on the turn: 19% of the Knight's in the first act and 6% in the last, 9% falling to 5% for the Rogue, and 34% falling to 8% for the Wizard.
+- Turns that hold nothing to weigh, meaning no risky chip, no landing on a mark, a closer or a banker, and no enemy rule putting a price on the turn: 19% of the Knight's in the first act and 7% in the last, 9% falling to 5% for the Rogue, and 34% falling to 8% for the Wizard.
 - An enemy's rule gives the turn something to weigh (the Imp's, the Drake's on a wind-up, the Ogre's once you are ten chips in) on about a fifth of turns in the second act and between a quarter and a third in the last.
+- Elements react on 2% of a Knight's turns in the first act, 20% in the second and 50% in the last, and a little less often for the Rogue. These players take an elemental chip a little more readily when the bag already holds a different element. The Wizard's spare mana reacts on a third of turns in the first act and four fifths in the last.
 - These players stop on a mark, a closer or a banker in between a third and three fifths of their turns.
 - About one turn in four is the killing blow. Going further now pays in gold, but these players only do it when it is free.
 

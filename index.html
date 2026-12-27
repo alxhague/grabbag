@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Grab Bag</title>
-<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler, a gambler and markets in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Block and damage you did not need fill a purse, and its gold buys chips, charms and a thinner bag at the market. Most enemies have a rule of their own that changes what a good turn looks like. Fire, frost and lightning chips change the gear they land in for the turn; the Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
+<meta name="claude:search" content="Grab Bag is a one-player push-your-luck bag-building battler made for a phone held upright. Pick a Knight, a Rogue or a Wizard and take one bag of numbered chips through three acts: nine fights, two of them mini-bosses and the last a boss, with stops at camps, a smith, a peddler, a gambler and markets in between. Red chips fill your weapon track, blue chips fill your armour, and black bombs fill a bust row that wastes the turn if it overflows. Stop exactly on a marked space and it pays out, once a fight. Block and damage you did not need fill a purse, and its gold buys chips, charms and a thinner bag at the market. Most enemies have a rule of their own that changes what a good turn looks like. Fire, frost and lightning chips change the gear they land in for the turn, and two different elements meeting react: steam, shatter or flare. The Wizard spends mana on spell slots instead. Flat butter-yellow board, bright chips and big bouncy numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -105,6 +105,7 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .lh .val{margin-left:auto;font:700 1.55rem/1 var(--display);color:var(--c);display:inline-flex;align-items:baseline;gap:.15rem}
 .lh .val small{font:600 .78rem var(--body);color:var(--ink);opacity:.7}
 .lh .val.bump{animation:bump .22s cubic-bezier(.2,1.8,.4,1)}
+.lane.bust.pop .slot:nth-last-child(2){animation:land .4s cubic-bezier(.2,1.6,.4,1) both}   /* steam: the space the row has just grown */
 @keyframes bump{from{transform:scale(1.5)}}
 .track{display:grid;grid-template-columns:repeat(12,1fr);gap:.24rem;margin-top:.32rem;position:relative}
 .slot{grid-row:1;aspect-ratio:1;border-radius:50%;background:var(--slot);display:grid;place-items:center;font:600 .78rem/1 var(--body);font-style:normal;
@@ -146,6 +147,9 @@ claude-comment:not(:defined),claude-share:not(:defined){display:none}
 .pw.el{color:#fff;box-shadow:0 0 0 .08rem var(--paper)} .mk.el{width:1.05rem;height:1.05rem;border-radius:50%;justify-content:center;color:#fff}
 .pw.el.fire,.mk.el.fire{background:var(--fire)} .pw.el.frost,.mk.el.frost{background:var(--frost)} .pw.el.bolt,.mk.el.bolt{background:var(--bolt)}
 .mk.el .ico{font-size:.66rem}
+.mk.pair{gap:.1rem;margin:0} .mk.pair .mk{margin:0}   /* the two elements of a reaction, side by side */
+.how .mk.pair{width:auto;height:auto;background:none;border-radius:0;flex:none}
+.how .mk.pair .mk.el{width:1.15rem;height:1.15rem}
 .mk{font:700 .72rem/1 var(--body);font-style:normal;display:inline-flex;align-items:center;margin-left:.06rem}
 .mk .ico{font-size:.82rem}
 .rule{margin-top:.36rem;font-size:.74rem;font-weight:600;line-height:1.15}
@@ -351,6 +355,15 @@ const Engine = (() => {
     bolt:  { name: 'Lightning', atk: '+1 damage for every chip in it.',    def: '+1 block for every chip in it.' },
   };
 
+  /* Two different elements meeting react at once, and each pair reacts once a turn.
+     On gear that is the moment an elemental chip lands where another element already is: the new one takes over, and the swap itself does something.
+     A Wizard has no gear, so there it is spare mana: mana of two elements with nowhere to go. */
+  const REACTIONS = {
+    steam:   { name: 'Steam',   pair: ['fire', 'frost'], room: 1,        text: () => 'Your bust row is 1 longer this turn.' },
+    shatter: { name: 'Shatter', pair: ['frost', 'bolt'], dmg: [2, 4, 6], text: n => `${n} damage at once.` },   // by act, as chips and enemies grow
+    flare:   { name: 'Flare',   pair: ['fire', 'bolt'],  scout: true,    text: () => 'Shows you the next chip in the bag.' },
+  };
+
   /* Marks are spaces you can stop on exactly, for a treat. They come round again on every lap,
      but each one works once a fight: it is used up when it does something. */
   const MARKS = {
@@ -464,13 +477,13 @@ const Engine = (() => {
     bat:      { name: 'Bat',      hp: 20,  ramp: 1, pattern: [A(4), A(8), A(4)] },
     shroom:   { name: 'Sporecap', hp: 25,  ramp: 1, pattern: [H([1]), A(7), A(8)] },
     golem:    { name: 'Golem',    hp: 34,  ramp: 2, pattern: [W(), A(15), B(6)], trait: { t: 'hide', n: 2 } },
-    crab:     { name: 'Crab',     hp: 51,  ramp: 1, pattern: [A(9), B(8), A(13)] },
-    wraith:   { name: 'Wraith',   hp: 48,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)], trait: { t: 'hungry', n: 1 } },
-    imp:      { name: 'Imp',      hp: 45,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)], trait: { t: 'thief' } },
-    hag:      { name: 'Hag',      hp: 66,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)], trait: { t: 'regrow', n: 3 } },
-    drake:    { name: 'Drake',    hp: 114, ramp: 2, pattern: [W(), A(27), A(14)], trait: { t: 'belly' } },
-    sentinel: { name: 'Sentinel', hp: 84,  ramp: 1, pattern: [B(14), A(18), A(18)], trait: { t: 'hide', n: 5 } },
-    ogre:     { name: 'Ogre',     hp: 175, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)], trait: { t: 'temper', at: 10 } },
+    crab:     { name: 'Crab',     hp: 53,  ramp: 1, pattern: [A(9), B(8), A(13)] },
+    wraith:   { name: 'Wraith',   hp: 50,  ramp: 2, pattern: [H([1, 1]), A(12), A(16)], trait: { t: 'hungry', n: 1 } },
+    imp:      { name: 'Imp',      hp: 47,  ramp: 1, pattern: [A(7, { limit: -1 }), A(7, { limit: -1 }), A(15)], trait: { t: 'thief' } },
+    hag:      { name: 'Hag',      hp: 69,  ramp: 2, pattern: [H([2]), A(13), A(10, { limit: -2 }), B(10), A(17)], trait: { t: 'regrow', n: 3 } },
+    drake:    { name: 'Drake',    hp: 118, ramp: 2, pattern: [W(), A(27), A(14)], trait: { t: 'belly' } },
+    sentinel: { name: 'Sentinel', hp: 87,  ramp: 1, pattern: [B(14), A(18), A(18)], trait: { t: 'hide', n: 5 } },
+    ogre:     { name: 'Ogre',     hp: 182, ramp: 3, pattern: [A(12, { limit: -2 }), W(), A(30), B(12, { hex: [2] }), A(18)], trait: { t: 'temper', at: 10 } },
   };
   const ACTS = [
     { name: 'The meadow', pool: ['slime', 'bat', 'shroom'], end: 'golem' },
@@ -608,7 +621,7 @@ const Engine = (() => {
     S.turn++; S.tally.turns++;
     S.lanes = emptyLanes(); S.fill = { atk: 0, def: 0 }; S.bust = 0; S.busted = false; S.last = null; S.blk = 0; S.dodge = false; S.done = false;
     S.el = { atk: [], def: [] }; S.seen = []; S.coin = false; S.caught = false; S.casts = 0; S.echo = []; S.spared = false; S.en.chill = 0;
-    S.drawn = 0; S.swiped = null;
+    S.drawn = 0; S.swiped = null; S.reacted = [];
     const it = intent(S), hide = trait(S, 'hide');
     S.en.block = (it.t === 'brace' ? it.n : 0) + (hide ? hide.n : 0);
     S.limit = baseLimit(S);
@@ -653,10 +666,26 @@ const Engine = (() => {
     return n;
   }
   function see(S, e) { if (!S.seen.includes(e)) S.seen.push(e); }
-  function attune(S, k, e) {
+  const reactDmg = (S, key) => { const d = REACTIONS[key].dmg; return d ? d[Math.min(d.length - 1, S.path[S.at].act)] : 0; };
+  const reactionText = (S, key) => REACTIONS[key].text(reactDmg(S, key));
+  const reactionOf = (a, b) => (a === b ? null : Object.keys(REACTIONS).find(key => REACTIONS[key].pair.includes(a) && REACTIONS[key].pair.includes(b)) || null);
+  /* Elements a and b meet. Nothing happens if that pair has already reacted this turn. */
+  function react(S, a, b, ev, rng) {
+    const key = reactionOf(a, b); if (!key || (S.reacted || (S.reacted = [])).includes(key) || S.en.hp <= 0) return null;
+    S.reacted.push(key);
+    const R = REACTIONS[key], out = { key, dmg: 0, absorbed: 0, room: 0, peek: null };
+    if (R.room) { S.turnLimit += R.room; out.room = R.room; }
+    if (R.dmg) { const r = strike(S, reactDmg(S, key)); out.dmg = r.dealt; out.absorbed = r.absorbed; }
+    if (R.scout && S.en.hp > 0) out.peek = S.peek != null ? S.bag.find(c => c.id === S.peek) || null : scout(S, rng, ev);   // a chip you have already been shown stays the next one
+    ev.reacts.push(out);
+    return out;
+  }
+  function attune(S, k, e, ev, rng) {
+    const out = S.el[k].filter(x => x !== e);   // what this piece of gear was holding: drawn earlier this turn, or its own
     const el = S.el[k].filter(x => x !== e); el.push(e);
     S.el[k] = el.slice(has(S, 'alloy') ? -2 : -1);
     see(S, e);
+    for (const x of out) react(S, x, e, ev, rng);
   }
 
   /* Pull one chip. */
@@ -664,7 +693,7 @@ const Engine = (() => {
     if (!canDraw(S)) return null;
     const ev = { chip: null, lane: null, from: 0, to: 0, wasted: 0, doused: null, peek: null, reshuffled: false, bust: false,
       coin: false, caught: false, flask: false, el: null, casts: [], filled: [], spared: 0, poured: 0, turned: false, ping: 0, killed: false,
-      twin: false, spark: false };
+      twin: false, spark: false, reacts: [] };
     if (!S.bag.length) { S.bag = S.discard; S.discard = []; ev.reshuffled = true; }
     let i = -1;
     if (S.peek != null) { i = S.bag.findIndex(c => c.id === S.peek); S.peek = null; }
@@ -714,7 +743,7 @@ const Engine = (() => {
     if (c.p === 'twin' && prev && prev.k === k) { v *= 2; ev.twin = true; }   // the chip before it was the same colour
     ev.lane = k; ev.from = S.fill[k]; ev.to = ev.from + v;
     S.fill[k] = ev.to; c.a = ev.from; c.b = ev.to; S.lanes[k].push(c);
-    if (c.e) { attune(S, k, c.e); ev.el = c.e; }
+    if (c.e) { attune(S, k, c.e, ev, rng); ev.el = c.e; }
     if (c.p === 'douse') ev.doused = douse(S);
     if (c.p === 'scout') ev.peek = scout(S, rng, ev);
     landed(S, c, ev);
@@ -740,7 +769,10 @@ const Engine = (() => {
     const n = c.v === 2 && has(S, 'whetstone') ? 3 : c.v;
     ev.lane = 'spell'; S.lanes.mana.push(c);
     if (c.e !== 'any') { see(S, c.e); ev.el = c.e; }
-    for (let i = 0; i < n && S.en.hp > 0; i++) if (!place(S, c.e, ev, rng)) { S.spare[c.e]++; ev.spared++; }
+    for (let i = 0; i < n && S.en.hp > 0; i++) if (!place(S, c.e, ev, rng)) {
+      S.spare[c.e]++; ev.spared++;
+      if (c.e !== 'any') for (const x of SPARE) if (x !== 'any' && x !== c.e && S.spare[x] > 0) react(S, x, c.e, ev, rng);   // spare mana of two elements reacts, and stays spare
+    }
     for (let moved = ev.turned; moved && S.en.hp > 0;) {
       moved = false;
       for (const e of SPARE) while (S.spare[e] > 0 && S.en.hp > 0 && place(S, e, ev, rng)) { S.spare[e]--; ev.poured++; moved = true; }
@@ -1119,7 +1151,7 @@ const Engine = (() => {
     S.screen = S.offer.type;
   }
 
-  return { ELEMENTS, MARKS, GEAR, CHARMS, SPELLS, POWERS, TRAITS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
+  return { ELEMENTS, REACTIONS, reactionOf, reactionText, MARKS, GEAR, CHARMS, SPELLS, POWERS, TRAITS, CLASSES, ENEMIES, ACTS, PATH, TIERS, MANA, CFG, STARTERS,
     newRun, startFight, startTurn, intent, canDraw, draw, lastChip, gearOut, payoff, forecast, resolve, enemyAct, endTurn, winFight,
     nextStop, advance, takeChips, fence, takeChest, camp, smith, smithed, peddle, gamble, fork, spellOut, bookMath, worth, nextFoe, baseLimit, has, isFight, charmsFor,
     gearInst, marksOf, markAt, liveMark, echoes, echoOut, purse, coinCost, chipGroups, chipPrice, buy, leaveMarket, attackNow, wound, trait };
@@ -1244,6 +1276,12 @@ const Engine = (() => {
       win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .1, 0, i * .08)); },
       lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, .24, 'triangle', .1, 0, i * .14)); },
       coin() { tone(1319, .07, 'square', .05); tone(1976, .16, 'square', .05, 0, .06); },
+      react(key, when) {   // two elements meeting: a hiss, a crack or a bright ping
+        const w = when || 0;
+        if (key === 'steam') { noise(.3, .07, w); tone(480, .32, 'sine', .05, 420, w + .03); }
+        else if (key === 'shatter') { noise(.1, .13, w); [1568, 1245, 988].forEach((f, i) => tone(f, .08, 'square', .045, -220, w + i * .035)); }
+        else { tone(880, .1, 'sine', .08, 900, w); tone(1760, .24, 'sine', .06, 0, w + .08); }
+      },
     };
   })();
   const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* no haptics here */ } };
@@ -1322,6 +1360,20 @@ const Engine = (() => {
     if (it.t === 'wind') return soft ? 'Winds up. It takes double this turn' : 'Winds up. No attack this turn';
     return drop.charAt(0).toUpperCase() + drop.slice(1);
   }
+  /* ── elements meeting ── */
+  // One line of news for the reactions a chip set off. The first few times says what met what.
+  function reactNews(list) {
+    const names = list.map(r => E.REACTIONS[r.key].name), does = list.map(r => E.reactionText(S, r.key));
+    if (list.length > 1) return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}! ${does.join(' ')}`;
+    const key = list[0].key, [a, b] = E.REACTIONS[key].pair, n = prefs.seen['rx-' + key] || 0;
+    if (n >= 3) return `${names[0]}! ${does[0]}`;
+    prefs.seen['rx-' + key] = n + 1; store.set(PREFS, prefs);
+    return (S.spells ? `Spare ${lower(elName(a))} and ${lower(elName(b))}` : `${elName(a)} meets ${lower(elName(b))}`) + `: ${names[0]}! ${does[0]}`;   // said in the order the table lists the pair
+  }
+  // The three reactions, for the kit: the two elements, then what they do together.
+  const reactLines = () => Object.keys(E.REACTIONS).map(key => { const R = E.REACTIONS[key];
+    return `<li><em class="mk pair">${R.pair.map(e => `<i class="mk el ${e}">${ico(EL[e])}</i>`).join('')}</em><span><b>${R.name}.</b> ${E.reactionText(S, key)}</span></li>`; }).join('');
+
   // An enemy's standing rule, as one line.
   const traitLine = e => (e.trait ? `<b>${E.TRAITS[e.trait.t].name}.</b> ${E.TRAITS[e.trait.t].text(e.trait)}` : '');
   const planShort = it => (it.t === 'atk' ? `attacks for ${it.n}` : it.t === 'brace' ? `braces behind ${it.n}` : it.t === 'wind' ? 'winds up' : 'drops bombs in your bag');
@@ -1539,7 +1591,8 @@ const Engine = (() => {
     const what = c.k === 'atk' ? 'weapon' : 'armour';
     if (c.k === 'mana') return (c.e === 'any' ? `Fills ${plural(c.v, 'slot')} of any element.` : `Fills ${plural(c.v, lower(elName(c.e)) + ' slot')} in your spells.`) + (c.p ? ` <b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}` : '');
     if (c.p) return `<b>${E.POWERS[c.p].name}.</b> ${E.POWERS[c.p].text}`;
-    if (c.e) return `<b>${elName(c.e)}.</b> Your ${what} takes it on for the turn: ${lower(E.ELEMENTS[c.e][c.k])}`;
+    if (c.e) return `<b>${elName(c.e)}.</b> Your ${what} takes it on for the turn: ${lower(E.ELEMENTS[c.e][c.k])} ` +
+      Object.keys(E.REACTIONS).filter(key => E.REACTIONS[key].pair.includes(c.e)).map(key => `With ${lower(elName(E.REACTIONS[key].pair.find(x => x !== c.e)))}: ${E.REACTIONS[key].name}.`).join(' ');
     return `Fills your ${what} ${c.v}.`;
   }
   // Chips of one kind, identical ones counted together.
@@ -1593,7 +1646,8 @@ const Engine = (() => {
       S.charms.map(k => wide('', `${E.CHARMS[k].name}<em>charm</em>`, E.CHARMS[k].text)).join('') + '</div>' + (S.spells ? `<p>${bookSums()}</p>` : '') +
       `<div class="rows">${row('atk', 'Attack')}${row('def', 'Shield')}${row('mana', 'Mana')}${row('bomb', 'Bombs')}` +
       (extra.length ? `<div class="rowx"><b>Dropped in this fight (${extra.length})</b>${extra.map(x => chip(x)).join('')}</div>` : '') + '</div>' +
-      (els.length || pows.length ? '<ul class="how">' + els.map(e => `<li><em class="mk el ${e}">${ico(EL[e])}</em><span><b>${elName(e)}.</b> On a weapon: ${lower(E.ELEMENTS[e].atk)} On armour: ${lower(E.ELEMENTS[e].def)}</span></li>`).join('') +
+      (els.length || pows.length || S.spells ? '<ul class="how">' + els.map(e => `<li><em class="mk el ${e}">${ico(EL[e])}</em><span><b>${elName(e)}.</b> On a weapon: ${lower(E.ELEMENTS[e].atk)} On armour: ${lower(E.ELEMENTS[e].def)}</span></li>`).join('') +
+        (els.length || S.spells ? `<li><span>${S.spells ? 'Spare mana of two elements reacts' : 'When one element takes over from another on your gear, the two react'}, once a turn for each pair:</span></li>` + reactLines() : '') +
         pows.map(p => `<li><em class="mk">${glyph({ p })}</em><span><b>${E.POWERS[p].name}.</b> ${E.POWERS[p].text}</span></li>`).join('') + '</ul>' : '') +
       '<button class="go" id="close">Back</button>');
   }
@@ -1614,10 +1668,12 @@ const Engine = (() => {
       [chip({ k: 'def', v: 2 }), 'Blue chips fill your armour the same way.'],
       [chip({ k: 'bomb', v: 3 }), 'Black chips fill the bust row. Go past the end and the turn is wasted.'],
       [`<em class="mk el bolt">${ico('bolt')}</em>`, 'A fire, frost or lightning chip changes the gear it lands in for the turn. The next one replaces it.'],
+      [`<em class="mk el fire">${ico('flame')}</em>`, 'When one element takes over from another on a piece of gear, the two react, once a turn for each pair. Your kit says what each pair does.'],
       [`<em class="mk">${ico('lap')}</em>`, 'A track never runs out. Fill it and it starts another lap, each space worth 1 more.'],
       [`<em class="mk">${ico('diamond')}</em>`, 'Some spaces are marked. Stop exactly on one and it pays out, once a fight: the line under the track says what.'],
     ];
     if (S.spells) how.push([`<em class="mk">${ico('diamond')}</em>`, 'A spell with a diamond goes off again if it is the last spell you cast before you stop. Once a fight for each.']);
+    if (S.spells) how.push([`<em class="mk el fire">${ico('flame')}</em>`, 'Mana with no open slot is spare. Spare mana of two elements reacts, once a turn for each pair. Your kit says what each pair does.']);
     how.push([`<em class="mk">${ico('coin')}</em>`, 'What you don\'t need fills the purse: block nothing hit, and damage past the killing blow. Its coins are yours when the enemy dies, to spend at a market.']);
     if (!E.CLASSES[S.cls].refill) how.push([`<em class="mk">${ico('wait')}</em>`, 'Your bag does not refill each turn. What you draw stays out until the bag is empty.']);
     return card('rules', `<h2>How it plays</h2><ul class="how">${how.map(x => `<li>${x[0]}<span>${x[1]}</span></li>`).join('')}
@@ -1703,6 +1759,15 @@ const Engine = (() => {
     }, n * 150);
   }
 
+  function reactFx(r, n) {   // two elements meeting
+    Sfx.react(r.key, .06 + n * .16);
+    setTimeout(() => {
+      const art = $('art');
+      if (r.dmg) { flash(art, 'hit'); popNum(art, '−' + r.dmg, ''); } else if (r.absorbed) popNum(art, 'Blocked', 'd');
+      if (r.room) { const lane = document.querySelector('.lane.bust'); if (lane) flash(lane, 'pop'); }
+    }, 60 + n * 160);
+  }
+
   function onDraw() {
     if (busy || uiSheet || S.screen !== 'fight' || !E.canDraw(S)) return;
     const seen = S.seen.length, ev = E.draw(S, rnd); if (!ev) return;
@@ -1714,6 +1779,7 @@ const Engine = (() => {
     else { Sfx.chip(c.k, ev.to); buzz(8); if (ev.el) Sfx.element(ev.el); }
     if (ev.spark) { Sfx.bomb(S.bust, S.turnLimit); if (ev.bust) buzz([30, 40, 90]); }
     ev.casts.forEach(castFx);
+    ev.reacts.forEach(reactFx);
     if (ev.ping) popNum(art, '−' + ev.ping, '');
     if (ev.turned) Sfx.turnOver();
     const doused = ev.doused || (ev.casts.find(x => x.doused) || {}).doused;
@@ -1736,6 +1802,7 @@ const Engine = (() => {
       : ev.coin ? 'Lucky coin. That 1 doesn\'t count.'
       : ev.caught ? `Your ${gearName('def')} caught the bomb.`
       : prism ? 'Prism! All three elements: 8 damage and 8 block.'
+      : ev.reacts.length ? reactNews(ev.reacts)
       : ev.turned ? (ev.poured ? 'The book turns over and your spare mana pours in.' : 'Every spell cast. The book turns over.')
       : doused ? 'Doused. 1 off your bust row.'
       : ev.twin ? 'Twin! Same colour twice running: it counts double.'
@@ -1866,6 +1933,7 @@ const Engine = (() => {
     if (s.en && !s.en.loot) s.en.loot = [];   // from before enemies had traits: nothing pocketed yet, and count this turn's chips for a temper
     if (typeof s.drawn !== 'number') s.drawn = s.lanes ? ['atk', 'def', 'bomb', 'mana'].reduce((n, k) => n + (s.lanes[k] || []).filter(c => !c.ghost).length, 0) : 0;
     if (s.swiped === undefined) s.swiped = null;
+    if (!Array.isArray(s.reacted)) s.reacted = [];   // from before elements reacted
     return s;
   }
   function start(data) {

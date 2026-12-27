@@ -19,6 +19,7 @@ const mismatches = () => {
     const p = E.payoff(S);
     if (num('foeHp') !== S.en.hp) out.push(`enemy health shows ${text('foeHp')}, engine says ${S.en.hp}`);
     if (num('val-bomb') !== S.bust) out.push(`bust row shows ${text('val-bomb')}, engine says ${S.bust}`);
+    if (count('.lane.bust .slot:not(.boom)') !== S.turnLimit) out.push(`bust row draws ${count('.lane.bust .slot:not(.boom)')} spaces, engine says ${S.turnLimit}`);   // Steam and the enemy both change its length
     if (count('[data-lane="bomb"] .pill') !== S.lanes.bomb.length) out.push('bombs in the bust row');
     if (count('#charms .charm') !== S.charms.length) out.push('charms');
     // the enemy: what its attack is worth right now (a trait can move it as you draw), its block, its rule and what it has pocketed
