@@ -144,7 +144,8 @@ const view = theta => {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(5000);
   const held = await page.evaluate(() => { const S = __grabbag.state(); return { drawn: S.lanes.atk.length + S.lanes.def.length + S.lanes.bomb.length, busted: S.busted, risky: S.bag.some(c => c.k === 'bomb' && S.bust + c.v > S.turnLimit) }; });
   await page.mouse.up();
-  if (held.drawn < 4 || held.busted || !held.risky) wrong.push(`holding Draw: drew ${held.drawn}, busted ${held.busted}, stopped at a risky chip ${held.risky}`);
+  // three chips is the soonest a starting bag can turn risky: its 3, a 2 and a 1, with the other 2 still in there
+  if (held.drawn < 3 || held.busted || !held.risky) wrong.push(`holding Draw: drew ${held.drawn}, busted ${held.busted}, stopped at a risky chip ${held.risky}`);
   // With a bag of nothing but red 1s, the only thing to stop a hold is the sword's diamond.
   await page.evaluate(() => {
     __grabbag.newRun('knight'); const S = __grabbag.state();

@@ -246,6 +246,61 @@ How strong the newer chip powers are: a run that starts with one extra red chip 
 - A Banker is a weak chip that pays in gold, which this table does not count.
 - For the Wizard, volatile mana was a poor pick at every number tried (78% to 80%, against 89% for plain 2s), because big mana chips overflow into spare.
 
+How strong each thing is, from `--items`: a run that starts already holding one extra thing, with the chests left shut, so the first row is the comparison (300 runs a cell, the judging player).
+
+| Gear | Knight | Rogue |
+| --- | --- | --- |
+| Starting kit | 44% | 58% |
+| Dagger | 81% | 74% |
+| Warhammer | 84% | 74% |
+| Rapier | 59% | 65% |
+| Flail | 81% | 67% |
+| Chain whip | 72% | 68% |
+| Flamebrand | 72% | 72% |
+| Leech blade | 63% | 81% |
+| Buckler | 85% | 76% |
+| Plate | 86% | 73% |
+| Spiked shield | 68% | 51% |
+| Tower shield | 77% | 78% |
+| Padded coat | 85% | 79% |
+| Lightning rod | 90% | 75% |
+| Glacier shield | 87% | 75% |
+
+| Charm | Knight | Rogue | Wizard |
+| --- | --- | --- | --- |
+| Starting kit | 44% | 58% | 65% |
+| Flask | 59% | 71% | 81% |
+| Lucky coin | 79% | 68% | 87% |
+| Whetstone | 76% | 76% | 84% |
+| Fuse cutter | 70% | 72% | 79% |
+| Hourglass | 58% | 71% | 80% |
+| Heart locket | 52% | 70% | 77% |
+| Spyglass | 62% | 65% | 75% |
+| Alloy ring | 59% | 62% |  |
+| Prism | 49% | 61% |  |
+| Riposte ring | 46% | 62% | 69% |
+| Deep pockets | 87% |  | 86% |
+| Shrapnel | 63% | 67% | 75% |
+
+| Spell | Wizard |
+| --- | --- |
+| Starting kit | 65% |
+| Fireball | 64% |
+| Ice wall | 59% |
+| Chain lightning | 72% |
+| Steam burst | 74% |
+| Frostbite | 62% |
+| Dispel | 76% |
+| Siphon | 72% |
+| Prismatic ray | 86% |
+| Meteor | 67% |
+| Foresight | 71% |
+
+- A cell is good to about 3 points either way, so read these in bands.
+- For the Knight almost any gear is a big step up from the sword and shield. The Rapier and the Leech blade add least.
+- Weak spots: the Riposte ring and the Prism do little for the Knight, and the Spiked shield is worse for the Rogue than the cloak it replaces, whose diamonds dodge and never wear out.
+- A spell added on the first turn can sit below the starting kit (Ice wall, Frostbite), because a bigger book takes more mana to turn over. In play a spell is only offered once the bag can pay for it.
+
 Where a turn's draws go, from `--taps` (the judging player; the Knight and Rogue at 2, the Wizard at 0.5):
 
 - Most draws still carry no risk: a Knight draws 12 chips a turn in the first act and 18 in the last, and about 1 of them is drawn while anything left in the bag could bust.
